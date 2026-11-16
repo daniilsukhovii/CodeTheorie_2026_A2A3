@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# CodeTheorie project (SPEC.md §2)
+data/
+results/
+benchmarks/results/
+.idea/

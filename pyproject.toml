@@ -1,0 +1,39 @@
+[project]
+name = "codetheorie"
+version = "0.1.0"
+description = "CodeTheorie 2026-2027 programming assignment: Playfair (Opgave 2) and shared code"
+requires-python = ">=3.14"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+playfair = "codetheorie.playfair.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["codetheorie*"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers -ra"
+testpaths = ["tests"]
+markers = [
+    "kernel: needs a student kernel (fails with NotImplementedError until it is written)",
+    "slow: runs an annealing search",
+    "data: needs data/ct2 (run scripts/fetch_language_data.py)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ANN", "RUF", "SIM", "BLE"]
+ignore = ["RUF001", "RUF002", "RUF003", "ANN401"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
