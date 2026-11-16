@@ -98,11 +98,13 @@ Unless stated otherwise, the key is the course square from keyword `PALMERSTON`
 3. Encrypt the plaintext `BOX` (odd length, ends in X: `BOX` → `BOXQ`). → `FRYK`
 4. Encrypt the plaintext `JIJ` (J becomes I: `III`). → `KWKWKW`
 5. Encrypt the plaintext `Één ijsje, a.u.b.!` (accents, lower case, punctuation). →
-   Error: `Error: accents and punctuation are not allowed in plaintext`. Spaces are removed and do not cause an error.
+   Error: `Error: accents, punctuation, numbers are not allowed in plaintext`. 
+- Spaces are removed and do not cause an error. Lowercase letters should be replaced with uppercase. Accents, punctuation, numbers = error.
+
 6. Encrypt the empty plaintext `""`. → `""`
 7. Decrypt the ciphertext `HERHM` (odd length). → `UPPB` + warning
 8. Decrypt the ciphertext `HEJA` (contains J, `HEJA` → `HEIA`). → `UPCW`
-9. Decrypt the ciphertext `HEEH` (pair `EE`). → Error
+9. Decrypt the ciphertext `EEHE` (pair `EE`). → Error
 10. Decrypt the ciphertext `he rh ma` (lower case with spaces, `he rh ma` → `HERHMA`). →
     `UPPBLP`
 11. Build a square from the keyword `JUPITERJ` (J and repeated letters). →
