@@ -7,6 +7,7 @@ natural-log probability of every A-Z n-gram (projected and renormalised, SPEC §
 
 from collections.abc import Mapping
 
+from codetheorie.common.alphabet import AZ
 from codetheorie.common.langdata import NGramTable, ngram_index
 
 __all__ = ["average_ngram_score", "choose_language", "ngram_index", "ngram_score",
@@ -41,6 +42,22 @@ def ngram_score(text: str, table: NGramTable) -> float:
             total ← total + table.logp[idx]
         END
         RETURN total
+    """
+
+    n = table.n
+    if len(text) < n:
+        return 0.0
+    code = [AZ.index(c) for c in text]
+    total = 0
+
+    for i in range(len(text) - n + 1):
+        idx = 0
+        for k in range(n):
+            idx = idx * 26 + code[i + k]
+        total+=table.logp[idx]
+
+    return total
+    """
 
     Hints
         - Speed matters: inside the Playfair search this runs ≈ 300 000 times on 600
@@ -82,6 +99,16 @@ def average_ngram_score(text: str, table: NGramTable) -> float:
         IF length(text) < n THEN FAIL with ValueError
         RETURN ngram_score(text, table) ÷ (length(text) − n + 1)
 
+    """
+
+    n = table.n
+    if len(text) < n:
+        raise ValueError
+
+    return ngram_score(text, table) / (len(text) - n + 1)
+
+    """
+
     Hints
         - Use real (floating-point) division.
         - The denominator is the number of n-grams (ℓ − n + 1), not the number of letters
@@ -114,6 +141,11 @@ def choose_language(scores: Mapping[str, float]) -> list[str]:
         sort pairs by key ( − score , language )      ⟵ first by score high→low, then code a→z
         RETURN [ language FOR EACH (language, score) IN pairs ]
 
+    """
+    pairs = [(language, score) for language, score in scores.items()]
+    sorted_pairs = sorted(pairs, key=lambda pair: (-pair[1], pair[0]))
+    return [language for language, score in sorted_pairs]
+    """
     Hints
         - Sorting by a tuple key handles both criteria at once; negate the score (or sort
           descending carefully — a plain "reverse" would also reverse the tie-break order).
@@ -148,7 +180,16 @@ def rank_languages(text: str, tables: Mapping[str, NGramTable]) -> list[tuple[st
         END
         order ← choose_language(scores)
         RETURN [ (language, scores[language]) FOR EACH language IN order ]
+    """
 
+    score = {}
+    for language, table in tables.items():
+        score[language] = average_ngram_score(text, table)
+
+    order = choose_language(score)
+    return [(language, score[language]) for language in order]
+
+    """
     Hints
         - Reuse K09 and K10; no new scoring logic is needed.
         - Use the average, not the sum, so that the result does not depend on the length.

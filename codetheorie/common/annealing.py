@@ -3,8 +3,9 @@
 SPEC.md §3.8, §7.3-7.4. Generic over the state type ``S`` so that Opgaven 1, 3 and 4
 can reuse it with other keys [S C4]. Convention: HIGHER score = BETTER.
 """
-
+import math
 import random
+from cmath import exp
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -57,6 +58,15 @@ def accept(delta: float, temperature: float, rng: random.Random) -> bool:
         u ← next uniform number in [0, 1) from rng
         RETURN u < e^(delta ÷ T)
 
+    """
+    if delta >= 0:
+        return True
+
+    u = rng.uniform(0,1)
+    return u < math.exp(delta / temperature)
+
+    """
+
     Hints
         - Draw u only in the "worse" branch, as in the pseudocode. Drawing it on every call
           is also correct, but it changes the random stream, so a seed then reproduces a
@@ -97,7 +107,20 @@ def linear_schedule(t0: float, t_step: float, iterations_per_step: int) -> list[
             append ( t0 − k · t_step , iterations_per_step ) to result
         END
         RETURN result
+    """
 
+    if t0 <= 0 or t_step <= 0 or iterations_per_step < 1:
+        raise ValueError("strictly decreasing temperatures")
+    k = round(t0/t_step)
+
+    result = []
+    for k in range(k):
+        result.append((t0-k*t_step, iterations_per_step))
+    return result
+
+
+
+    """
     Hints
         - Floating point: t0 ÷ t_step is not always an exact integer (46 ÷ 0.46 happens to
           give 100.0, but other pairs give e.g. 99.99999999999999), so take the NEAREST
@@ -167,7 +190,51 @@ def anneal[S](
         END
         RETURN AnnealResult(best, best_score, current, current_score,
                             iterations, accepted, improvements)
+    """
+    current = initial
+    current_score = score(initial)
+    best = current
+    best_score = current_score
+    iterations = 0
+    accepted = 0
+    improvements = 0
 
+    for (step_index, (t, m)) in enumerate(schedule):
+        for _ in range(m):
+            candidate = mutate(current, rng)
+            candidate_score = score(candidate)
+            iterations += 1
+            if accept(candidate_score - current_score, t, rng):
+                current = candidate
+                current_score = candidate_score
+                accepted += 1
+                if current_score > best_score:
+                    best = candidate
+                    best_score = current_score
+                    improvements += 1
+
+        if on_step is not None:
+            on_step(
+                StepInfo(
+                    step_index,
+                    t,
+                    current_score,
+                    best_score,
+                    iterations,
+                    accepted
+                )
+            )
+
+    return AnnealResult(
+        best,
+        best_score,
+        current,
+        current_score,
+        iterations,
+        accepted,
+        improvements
+    )
+    """
     Hints
         - Keep the best state SEPARATELY from the current one: annealing deliberately
           walks downhill sometimes, so the final state is often not the best one.
