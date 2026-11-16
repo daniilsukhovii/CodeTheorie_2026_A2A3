@@ -1,0 +1,48 @@
+De programmeeropdracht van 2026.
+
+
+
+De details uit de les:
+
+
+
+De 4 opgaven zijn teksten zoals delen van een boek/samenvatting van een boek/speech/gedicht/...
+
+allemaal zonder spaties en leestekens etc.
+
+
+
+De mogelijke talen zijn Nederlands, Engels, Duits, Frans, Spaans, Italiaans
+
+
+
+OPGAVE 1 (Vigenère+): Tekst bestaande uit enkel letters is eerst versleuteld via vigenère met een sleutel van lengte <= 10, daarna is er een enkele kolomtranspositie gebeurd met een andere sleutel van lengte <= 10
+
+
+
+OPGAVE 2 (Playfair): Versleuteld met een 5x5 vierkant (I=J), waarbij in de tekst een x is toegevoegd als het nodig is omdat na het spitsen dubbele letters samen zouden staan.
+
+
+
+OPGAVE 3 (ADFGVX): Eerst versleuteld met een totaal willekeurig polyibus-vierkant. Er kunnen dus in deze tekst cijfers voorkomen. Daarna een enkele kolomtranspositie met een sleutelwoord met lengte <= 10.
+
+
+
+OPGAVE 4 (enigma): De eerste letters van de tekst komen overeen met de crib, daarna staat er de tekst. Plugboard, rotoren en startsetting nog te bepalen.
+
+
+
+DEADLINE = dinsdag 1 december
+
+
+
+Na +-4 weken is er een kort overleg voorzien. Data nog af te spreken.
+
+Na afloop is er ook een korte mondeling bespreking voorzien.
+
+
+
+Deliverables:
+
+code: zorg voor een compileerbaar geheel dat uitgevoerd kan worden, voorzien van voldoende commentaar. Plaats er telkens ook een readme file bij die aangeeft wat er moet gebeuren om de code vlot te gebruiken.
+Verslag: maximaal 2 pagina's per opdracht. Zorg hierbij ook voor referenties en geef aan waar je gebruik gemaakt hebt van AI voor het genereren van code.
