@@ -27,7 +27,9 @@ University of Antwerp. Deadline: Tuesday 1 December 2026.
 - Tests for kernels use only: the golden vectors of `docs/PLAYFAIR_MODEL.md §6`,
   mathematical properties (decrypt ∘ encrypt = identity, no equal letters in a
   ciphertext digraph, reverse-pair property, 25 equivalent shifted squares, a
-  mutation returns a permutation of the 25 letters), and synthetic cases generated
+  mutation returns a permutation of the 25 letters), the trap cases of
+  `ASSUMPTIONS.md` §D (expected values supplied by the student; each such test cites
+  `[S D#]` in its docstring), and synthetic cases generated
   **with the student's own encryption** after its golden tests pass. Tests must not
   contain a second implementation of a kernel, unless ASSUMPTIONS.md (C5) explicitly
   allows an independent validator.
