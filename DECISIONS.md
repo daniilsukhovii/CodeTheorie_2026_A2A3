@@ -51,3 +51,9 @@ D01–D12 are the agent's infrastructure decisions of SPEC.md §13, approved wit
   generalisation of A2) is Q if F = X, otherwise X. Implemented by
   `prompts/02b_filler_flag.md`; the kernel bodies of K03 and K20 are updated by the
   student. The search itself does not depend on the filler.
+
+## Students' solutions after the second solution (2026-11-17)
+
+- **S04 — Changed the maximum number of runs from 80 to 60.
+  80 runs were found to be too optimistic for the machine this project was built on. 
+  The new estimate is that 60 runs (5 rounds) should fit within the 20 minute time limit.

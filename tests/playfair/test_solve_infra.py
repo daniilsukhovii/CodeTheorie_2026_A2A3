@@ -83,7 +83,7 @@ def test_solve_writes_the_four_files(tmp_path: Path, synth_data: Path, cipher_fi
                          "runs", "timing", "environment", "interrupted"}
     assert meta["parameters"]["threshold"] == -11.5
     assert meta["parameters"]["tie_margin"] == 0.05
-    assert meta["parameters"]["max_runs"] == 80 and meta["parameters"]["exhaustive"] is False
+    assert meta["parameters"]["max_runs"] == 60 and meta["parameters"]["exhaustive"] is False
     assert meta["seed"] == 3 and meta["solved"] is True and meta["language"] == "en"
     assert meta["keyword"]["verdict"] in {"keyword", "possible", "none"}
     assert next(x["language"] for x in meta["languages"]) == "en"
@@ -93,7 +93,7 @@ def test_solve_writes_the_four_files(tmp_path: Path, synth_data: Path, cipher_fi
     assert tuple(rows[0]) == RUNS_HEADER and len(rows) == 7
     assert (out / "plaintext_clean.txt").read_text().splitlines()[0] == CLEAN_HEADER
     assert (out / "plaintext.txt").read_text().endswith("\n")
-    assert "Seed: 3" in err and "[run 1/80 · round 0]" in err
+    assert "Seed: 3" in err and "[run 1/60 · round 0]" in err
     assert stdout.splitlines()[0].startswith("Playfair solve: ")
     assert sum(1 for line in stdout.splitlines() if line[:3] in
                {"nl ", "en ", "de ", "fr ", "es ", "it "}) == 6
@@ -191,11 +191,11 @@ def test_preflight_reports_first_missing_in_order(synth_data: Path) -> None:
 
 def test_plan_default_and_exhaustive(tmp_path: Path, synth_data: Path, cipher_file: Path) -> None:
     """SPEC §8.2: index = round·L + j; seeds independent of the mode."""
-    cfg = _cfg(cipher_file, synth_data, tmp_path, languages=LANGUAGES, max_runs=80)
+    cfg = _cfg(cipher_file, synth_data, tmp_path, languages=LANGUAGES, max_runs=60)
     tasks = plan_runs(cfg, "AB" * 300)
     assert len(tasks) == 80 and tasks[-1].round == 13 and tasks[-1].group == "en"
-    assert [t.index for t in tasks] == list(range(80))
-    ex = plan_runs(_cfg(cipher_file, synth_data, tmp_path, languages=LANGUAGES, max_runs=80,
+    assert [t.index for t in tasks] == list(range(60))
+    ex = plan_runs(_cfg(cipher_file, synth_data, tmp_path, languages=LANGUAGES, max_runs=60,
                         exhaustive=True), "AB" * 300)
     assert len(ex) == 480
     assert {(t.group, t.round): t.payload.seed for t in tasks} == {
