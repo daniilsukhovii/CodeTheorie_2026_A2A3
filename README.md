@@ -55,7 +55,7 @@ python -m codetheorie.playfair decrypt --keyword PALMERSTON --clean --filler Q C
 python -m codetheorie.playfair check assignment/02-OPGAVE-playfair.txt
 python -m codetheorie.playfair check assignment/02-OPGAVE-playfair.txt --result results/playfair-…
 
-# the attack (all six languages, up to 80 runs in total, all CPUs)
+# the attack (all six languages, up to 60 runs in total, all CPUs)
 python -m codetheorie.playfair solve assignment/02-OPGAVE-playfair.txt --seed 12345
 python -m codetheorie.playfair solve FILE --exhaustive     # solved languages stop, others continue
 python -m codetheorie.playfair solve assignment/02-OPGAVE-playfair.txt --filler Q   # Opgave 2
@@ -81,7 +81,7 @@ candidate, re-encryption check, heuristic clean-up, alternatives). It writes
 `key.json`, `plaintext.txt`, `plaintext_clean.txt` and `runs.csv` to
 `results/playfair-<timestamp>/` (or `--out DIR`). Defaults (SPEC §7.5): threshold
 −11.5 nats per 4-gram, tie margin 0.05, temperature 46 → 0.46 in 100 steps of 3 000
-iterations, 600 scored letters, 80 runs in total. Without `--seed` a seed is generated
+iterations, 600 scored letters, 60 runs in total. Without `--seed` a seed is generated
 and printed; with the same seed the results are identical for every `--workers` value.
 
 Exit codes: 0 success / solved, 1 not solved or re-encryption mismatch, 2 usage error,
@@ -123,8 +123,8 @@ process.
 
 | What | Runs | Wall time with 12 workers |
 |---|---|---|
-| `solve`, best case (solved in round 0) | 6 | ≈ 2 min |
-| `solve`, worst case (never solved, or `--exhaustive` up to the cap) | 80 | ≈ 7 × 115 s ≈ 13.5 min (target ≤ 20 min) |
+| `solve`, best case (solved in round 0) | 6 | ≈ 2–4 min (one round) |
+| `solve`, worst case (never solved, or `--exhaustive` up to the cap) | 60 | ≈ 5 × 238 s ≈ 20 min (measured ≈ 238 s per run with 12 workers; target ≤ 20 min) |
 | `pytest -m "not kernel"` | — | ≈ 20 s |
 | `pytest -m "kernel and not slow"` | — | ≈ 1 min |
 | `pytest -m slow` | 6 × 1–3 runs + one `solve` | ≈ 15–40 min |

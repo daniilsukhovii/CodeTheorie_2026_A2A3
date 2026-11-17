@@ -59,7 +59,7 @@ Final language determination = display options, the user will check them themsel
 PLAYFAIR_MODEL.md §8. The scoring during the search uses only first 600 letters.
 
 **B4. Restarts, stopping and "solved".** (c) Run until the average score per 4-gram
-passes a threshold, with a maximum number of (80) runs. A seed is set via a command-line flag
+passes a threshold, with a maximum number of (60; originally 80, see DECISIONS S04) runs. A seed is set via a command-line flag
 and applies to the entire program.
 
 **B5. Presenting the plaintext (X and J).** (b) Output the prepared plaintext and also a

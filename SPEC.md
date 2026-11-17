@@ -923,11 +923,11 @@ Background: real text scores differ per language (de −8.72 … es −10.48 at 
 A **round** is one run per selected language, in the order of `--languages` (default
 `nl, en, de, fr, es, it`); the languages take turns (answer Q03). Run index
 `i = round · L + j` (L = number of languages, j = language position), restart number =
-round. `max_runs` (default 80) is the **total over all languages** (answer Q02).
+round. `max_runs` (default 60, DECISIONS S04; originally 80) is the **total over all
+languages** (answer Q02).
 Candidate tasks are the grid `round = 0 … max_runs − 1` × languages, in index order;
 §8.4 defines which of them form the **run sequence** (at most `max_runs` runs; in the
-default mode `i = 0 … max_runs − 1` = 13 full rounds + 2 runs of round 13 for six
-languages). Run seed = `derive_seed(master, "playfair", language, restart)`, the same in
+default mode `i = 0 … max_runs − 1` = 10 full rounds for six languages, S04). Run seed = `derive_seed(master, "playfair", language, restart)`, the same in
 both modes. In each run the rng is used first by `random_key(rng)` for the initial square,
 then by `search_one`.
 
@@ -983,7 +983,7 @@ parameters is identical (except timings) for every `--workers` value, in both mo
   deduplicated by `key_canonical` (keep the best run per canonical key); shown when there
   are ≥ 2 distinct canonical keys, sorted **alphabetically by canonical key**.
 - Progress (stderr), one line per finished run:
-  `[run 7/80 · round 1] de restart 1  avg -9.412  solved  114.2 s  (best so far: en -9.301; elapsed 241 s)`.
+  `[run 7/60 · round 1] de restart 1  avg -9.412  solved  114.2 s  (best so far: en -9.301; elapsed 241 s)`.
   With `-v` and `workers = 1`, `on_step` prints one line per temperature step
   (`step 37/100  T 28.98  current -6012.4  best -5890.1`).
 
@@ -1069,7 +1069,7 @@ encrypt  (--key KEY | --keyword WORD) [TEXT | -i FILE] [-o FILE] [--variant cour
          [--filler X] [-v]
 decrypt  (--key KEY | --keyword WORD) [TEXT | -i FILE] [-o FILE] [--variant course] [--clean]
          [--filler X] [-v]
-solve    CIPHERTEXT_FILE [--languages nl,en,de,fr,es,it] [--max-runs 80] [--threshold X]
+solve    CIPHERTEXT_FILE [--languages nl,en,de,fr,es,it] [--max-runs 60] [--threshold X]
          [--tie-margin X] [--seed N] [--workers N] [--t0 46] [--t-step 0.46]
          [--iterations-per-step 3000] [--score-letters 600] [--variant course]
          [--exhaustive] [--filler X] [--data-dir data] [--out DIR] [--force] [-v | -q] [--debug]
@@ -1111,7 +1111,7 @@ existing `--out` → exit 2 unless `--force`. All files UTF-8, `\n` line ends.
   "ciphertext": {"file": "...", "sha256": "...", "letters": 3404, "warnings": []},
   "variant": "course",
   "seed": 12345, "seed_generated": false,
-  "parameters": {"languages": ["nl","en","de","fr","es","it"], "max_runs": 80,
+  "parameters": {"languages": ["nl","en","de","fr","es","it"], "max_runs": 60,
                  "threshold": -11.5, "tie_margin": 0.05, "t0": 46.0, "t_step": 0.46,
                  "iterations_per_step": 3000, "score_letters": 600, "ngram_n": 4,
                  "workers": 12, "exhaustive": false, "filler": "X"},
@@ -1128,7 +1128,7 @@ existing `--out` → exit 2 unless `--force`. All files UTF-8, `\n` line ends.
   "languages": [{"language": "en", "runs": 2, "solved_runs": 1, "best_avg": -9.31,
                  "best_key_canonical": "...", "preview": "<first 60 letters>"}, "..."],
   "alternatives": [{"key_canonical": "...", "language": "en", "full_avg": -9.33, "run": 14}],
-  "runs": {"planned": 80, "completed": 12, "stop_round": 1, "terminated": 4},
+  "runs": {"planned": 60, "completed": 12, "stop_round": 1, "terminated": 4},
   "timing": {"wall_seconds": 241.3, "cpu_seconds": 1380.2, "mean_run_seconds": 115.0},
   "environment": {"python": "3.14.x", "ct2_commit": "<hash>", "program": "codetheorie <version>"},
   "interrupted": false
@@ -1422,18 +1422,20 @@ rolling) without giving an implementation.
 Target: ≤ 20 min (1 200 s) wall for the full solve, all languages and restarts, with
 parallel processes. The target applies to the development machine (12 logical CPUs,
 `workers = os.process_cpu_count()`); on other machines the requirement is the one
-measured by the benchmark of §12.4 (answer Q17). The worst case is 80 runs in both modes
-(answer Q02, answer Q03). With `t_run` seconds per run and `W` workers:
+measured by the benchmark of §12.4 (answer Q17). The worst case is `max_runs` = 60 runs in
+both modes (answer Q02, answer Q03, DECISIONS S04). With `t_run` seconds per run and `W`
+workers:
 
 | Case | Runs | Wall time |
 |---|---|---|
-| best case (solved in round 0) | 6 | `⌈6/W⌉ · t_run` (115 s at W ≥ 6) |
-| worst case (never solved) | 80 | `⌈80/W⌉ · t_run` |
+| best case (solved in round 0) | 6 | `⌈6/W⌉ · t_run` |
+| worst case (never solved) | 60 | `⌈60/W⌉ · t_run` |
 
-At `t_run = 115 s` the worst case meets the target iff `⌈80/W⌉ ≤ 10`, i.e. `W ≥ 8`. The
-development machine reports 12 logical CPUs (`nproc`): `⌈80/12⌉ = 7` → 805 s, provided
-`t_run` does not grow by more than ≈ 1.43× under full parallel load (shared cores /
-hyper-threading). The required `t_run` at W = 12 is ≤ 171 s.
+Measured on the development machine (S04; `results/playfair-20261117-211140/runs.csv`):
+`t_run` ≈ 238 s per run with 12 workers under full load, about 2× the 115 s of the planning
+prototype in one process. Worst case: `⌈60/12⌉ = 5` rounds → ≈ 1 190 s ≈ 19.8 min, at the
+limit of the target (the original 80 runs would need 7 rounds ≈ 28 min). The required
+`t_run` at W = 12 is ≤ 240 s.
 
 ### 12.4 Benchmark `benchmarks/bench_playfair.py`
 
@@ -1490,7 +1492,7 @@ parameters and seed.
 | B1 | simulated annealing | §3.8, §4.5, §7.3–7.4 |
 | B2 | letter swap + row swap + column swap | §4.4, §11.9, Q07 |
 | B3 | linear schedule as [M §8]; search scores the first 600 letters | §4.5, §7.1, §7.4, §12.1 |
-| B4 | run until average per 4-gram passes threshold, max 80 runs; one global seed flag | §3.4, §7.5–7.6, §8.2–8.4, Q01–Q03, Q13 |
+| B4 | run until average per 4-gram passes threshold, max 60 runs (S04; originally 80); one global seed flag | §3.4, §7.5–7.6, §8.2–8.4, Q01–Q03, Q13 |
 | B5 | prepared plaintext + heuristic clean version | §5.10, §10.2.2–10.2.3 |
 | C1 | standard library only | header, §2 (`pyproject.toml`) |
 | C2 | ≤ 20 min full solve, parallel processes | §8.3, §12.3–12.4, Q17 |

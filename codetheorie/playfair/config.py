@@ -12,7 +12,7 @@ T_STEP: Final[float] = 0.46
 ITERATIONS_PER_STEP: Final[int] = 3000
 SCORE_LETTERS: Final[int] = 600  # [S B3]: the search scores only the first 600 letters
 
-MAX_RUNS: Final[int] = 80  # total over all languages (answer Q02)
+MAX_RUNS: Final[int] = 60  # total over all languages (answer Q02)
 SOLVED_THRESHOLD: Final[float] = -11.5  # nats per 4-gram, full decryption (answer Q01)
 TIE_MARGIN: Final[float] = 0.05  # nats per 4-gram, alternatives (answer Q04)
 EXHAUSTIVE: Final[bool] = False  # default stopping mode (answer Q03)
