@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from codetheorie.common.alphabet import PLAYFAIR25
 from codetheorie.common.annealing import StepInfo
 from codetheorie.common.errors import (
     CodetheorieError,
@@ -33,7 +34,7 @@ from codetheorie.common.rng import derive_seed, make_rng
 from codetheorie.kernels import KERNELS, kernel_for_stub
 from codetheorie.playfair.attack import SearchParams
 from codetheorie.playfair.check import ValidatedCiphertext, validate_ciphertext
-from codetheorie.playfair.config import NGRAM_N
+from codetheorie.playfair.config import FILLER, FILLER_ERROR, NGRAM_N
 from codetheorie.playfair.kernels import PlayfairKernels
 from codetheorie.playfair.square import (
     KeywordGuess,
@@ -95,6 +96,7 @@ class SolveConfig:
     data_dir: Path
     out_dir: Path
     exhaustive: bool = False
+    filler: str = FILLER  # K03/K20 filler letter (SPEC §7.5, change 02b)
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,6 +162,8 @@ def validate_params(cfg: SolveConfig) -> None:
         raise UsageError("--threshold must be a finite number")
     if not (cfg.tie_margin >= 0 and math.isfinite(cfg.tie_margin)):
         raise UsageError("--tie-margin must be >= 0")
+    if len(cfg.filler) != 1 or cfg.filler not in PLAYFAIR25:
+        raise UsageError(FILLER_ERROR)
 
 
 # ------------------------------------------------------------------------- preflight
@@ -195,7 +199,7 @@ def preflight(table: NGramTable, funcs: Mapping[str, Callable[..., object]] | No
     calls: list[tuple[str, Callable[[], object]]] = [
         ("square_from_keyword", lambda: f["square_from_keyword"]("PALMERSTON")),
         ("letter_positions", lambda: f["letter_positions"](key)),
-        ("prepare_plaintext", lambda: f["prepare_plaintext"]("AB")),
+        ("prepare_plaintext", lambda: f["prepare_plaintext"]("AB", FILLER)),
         ("encrypt_digraph", lambda: f["encrypt_digraph"](square(), "S", "N")),
         ("decrypt_digraph", lambda: f["decrypt_digraph"](square(), "T", "R")),
         ("encrypt_prepared", lambda: f["encrypt_prepared"](square(), "SN")),
@@ -213,7 +217,8 @@ def preflight(table: NGramTable, funcs: Mapping[str, Callable[..., object]] | No
         ("search_one", lambda: f["search_one"](
             "MTTBBNESWHTLMPTCUSGNBRPSOX", table, key, make_rng(0),
             SearchParams(t0=0.46, t_step=0.46, iterations_per_step=1, score_letters=26))),
-        ("clean_plaintext", lambda: f["clean_plaintext"]("LORDGRANVILXLESDINNERPARTY")),
+        ("clean_plaintext", lambda: f["clean_plaintext"]("LORDGRANVILXLESDINNERPARTY",
+                                                         FILLER)),
     ]
     for _name, call in calls:
         try:
@@ -425,7 +430,7 @@ def solve(cfg: SolveConfig, kernels: PlayfairKernels | None = None,
         warnings.append("re-encryption of the best plaintext does not give the ciphertext "
                         "back (a bug in the cipher kernels)")
         progress.warn(warnings[-1])
-    clean = kernels.clean_plaintext(best.plaintext)
+    clean = kernels.clean_plaintext(best.plaintext, cfg.filler)
     keyword = recognise_keyword(best.key)
     watch.stop()
     cpu = watch.cpu + sum(r.cpu_seconds for r in runs) if cfg.workers > 1 else watch.cpu

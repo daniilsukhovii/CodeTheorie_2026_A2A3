@@ -6,7 +6,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from codetheorie.common.alphabet import AZ
+from codetheorie.common.alphabet import AZ, PLAYFAIR25
 from codetheorie.common.cli_common import (
     EXIT_INTERRUPTED,
     add_common_options,
@@ -65,6 +65,14 @@ def resolve_key(args: argparse.Namespace, kernels: PlayfairKernels, progress: Pr
     return square_of(key, kernels)
 
 
+def normalise_filler(value: str) -> str:
+    """SPEC §10.1 (change 02b): one letter of PLAYFAIR25, case-insensitive; else exit 2."""
+    letter = value.upper() if value.isascii() else value
+    if len(letter) != 1 or letter not in PLAYFAIR25:
+        raise UsageError(config.FILLER_ERROR)
+    return letter
+
+
 def read_input(args: argparse.Namespace) -> str:
     if args.text is not None and args.input is not None:
         raise UsageError("give either TEXT or -i FILE, not both")
@@ -97,10 +105,11 @@ def _show_square(square: Square, progress: Progress) -> None:
 
 def cmd_encrypt(args: argparse.Namespace) -> int:
     progress = Progress(quiet=args.quiet, verbose=args.verbose)
+    filler = normalise_filler(args.filler)
     letters = normalise_plaintext(read_input(args))  # validate input before any kernel
     kernels = _kernels()
     square = resolve_key(args, kernels, progress)
-    prepared = kernels.prepare_plaintext(letters)
+    prepared = kernels.prepare_plaintext(letters, filler)
     if args.verbose:
         _show_square(square, progress)
         pairs = " ".join(prepared[i:i + 2] for i in range(0, len(prepared), 2))
@@ -111,6 +120,7 @@ def cmd_encrypt(args: argparse.Namespace) -> int:
 
 def cmd_decrypt(args: argparse.Namespace) -> int:
     progress = Progress(quiet=args.quiet, verbose=args.verbose)
+    filler = normalise_filler(args.filler)
     ciphertext = validate_ciphertext(read_input(args))  # validate input before any kernel
     for w in ciphertext.warnings:
         progress.warn(w)
@@ -121,7 +131,7 @@ def cmd_decrypt(args: argparse.Namespace) -> int:
     plaintext = kernels.decrypt_text(square, ciphertext.text, Variant(args.variant))
     lines = [plaintext]
     if args.clean:
-        lines.append(f"clean (heuristic): {kernels.clean_plaintext(plaintext)}")
+        lines.append(f"clean (heuristic): {kernels.clean_plaintext(plaintext, filler)}")
     write_output(args, lines)
     return 0
 
@@ -130,6 +140,7 @@ def cmd_solve(args: argparse.Namespace) -> int:
     from codetheorie.playfair.output import format_summary, write_solve_outputs
 
     progress = Progress(quiet=args.quiet, verbose=args.verbose)
+    filler = normalise_filler(args.filler)
     seed, generated = resolve_master_seed(args.seed)
     out_dir = prepare_out_dir(args.out, prefix="playfair", force=args.force)
     cfg = SolveConfig(
@@ -140,7 +151,7 @@ def cmd_solve(args: argparse.Namespace) -> int:
         params=SearchParams(t0=args.t0, t_step=args.t_step,
                             iterations_per_step=args.iterations_per_step,
                             score_letters=args.score_letters, variant=Variant(args.variant)),
-        data_dir=args.data_dir, out_dir=out_dir, exhaustive=args.exhaustive,
+        data_dir=args.data_dir, out_dir=out_dir, exhaustive=args.exhaustive, filler=filler,
     )
     try:
         result = solve(cfg, _kernels(), progress, run_preflight=PREFLIGHT)
@@ -206,6 +217,12 @@ def _key_options(p: argparse.ArgumentParser) -> None:
     group.add_argument("--keyword", help="keyword; the square is built from it (D11)")
 
 
+def _filler_option(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--filler", default=config.FILLER, metavar="LETTER",
+                   help="filler letter between equal letters of a pair and as padding "
+                   f"(default {config.FILLER}; SPEC §5.3, §5.10)")
+
+
 def _io_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("text", nargs="?", default=None, metavar="TEXT",
                    help="input text (default: -i FILE or stdin)")
@@ -223,6 +240,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("encrypt", help="encrypt a plaintext")
     _key_options(p)
     _io_options(p)
+    _filler_option(p)
     add_common_options(p)
     p.set_defaults(func=cmd_encrypt)
 
@@ -230,6 +248,7 @@ def build_parser() -> argparse.ArgumentParser:
     _key_options(p)
     _io_options(p)
     p.add_argument("--clean", action="store_true", help="also print the heuristic clean-up")
+    _filler_option(p)
     add_common_options(p)
     p.set_defaults(func=cmd_decrypt)
 
@@ -249,6 +268,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--variant", choices=[v.value for v in Variant], default="course")
     p.add_argument("--exhaustive", action="store_true", default=config.EXHAUSTIVE,
                    help="a solved language gets no more runs; the others continue (SPEC §8.4)")
+    _filler_option(p)
     add_common_options(p, seed=True, workers=True, data_dir=True, languages=True, out=True)
     p.set_defaults(func=cmd_solve)
 

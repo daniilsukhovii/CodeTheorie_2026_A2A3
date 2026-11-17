@@ -16,6 +16,10 @@ MAX_RUNS: Final[int] = 80  # total over all languages (answer Q02)
 SOLVED_THRESHOLD: Final[float] = -11.5  # nats per 4-gram, full decryption (answer Q01)
 TIE_MARGIN: Final[float] = 0.05  # nats per 4-gram, alternatives (answer Q04)
 EXHAUSTIVE: Final[bool] = False  # default stopping mode (answer Q03)
+FILLER: Final[str] = "X"
+"""Default filler letter of K03/K20: course model [M §3, S A2]; `--filler` (SPEC §7.5,
+change 02b; DECISIONS S03). Opgave 2 uses Q (DECISIONS S02)."""
+FILLER_ERROR: Final[str] = "--filler must be one letter A-Z except J"  # SPEC §10.1 (02b)
 
 MUTATION_PROBABILITIES: Final[tuple[float, float, float]] = (0.90, 0.05, 0.05)
 """(letter swap, row swap, column swap), used by mutate_key (answer Q07, [M §8])."""

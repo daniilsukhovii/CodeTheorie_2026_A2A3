@@ -48,6 +48,8 @@ were built once with `python scripts/make_fixtures.py` (sources: `tests/fixtures
 python -m codetheorie.playfair encrypt --keyword PALMERSTON LORDGRANVILLESDINNERPARTY
 python -m codetheorie.playfair decrypt --keyword PALMERSTON --clean MTTBBNESWHTLMPTCUSGNBRPSOX
 python -m codetheorie.playfair encrypt --key PALMERSTONBCDFGHIKQUVWXYZ -i plain.txt -o cipher.txt
+python -m codetheorie.playfair encrypt --keyword PALMERSTON --filler Q BALLOON   # → CPMKMTNR
+python -m codetheorie.playfair decrypt --keyword PALMERSTON --clean --filler Q CPMKMTNR
 
 # facts of a ciphertext; optional re-encryption check of a result
 python -m codetheorie.playfair check assignment/02-OPGAVE-playfair.txt
@@ -56,12 +58,22 @@ python -m codetheorie.playfair check assignment/02-OPGAVE-playfair.txt --result 
 # the attack (all six languages, up to 80 runs in total, all CPUs)
 python -m codetheorie.playfair solve assignment/02-OPGAVE-playfair.txt --seed 12345
 python -m codetheorie.playfair solve FILE --exhaustive     # solved languages stop, others continue
+python -m codetheorie.playfair solve assignment/02-OPGAVE-playfair.txt --filler Q   # Opgave 2
 python -m codetheorie.playfair solve --help                # all options and defaults
 ```
 
 Plaintext input: letters and whitespace only (accents, punctuation and digits are an
 error, ASSUMPTIONS D5). Ciphertext input: J is replaced by I and an odd last letter is
 dropped, with a warning (A3).
+
+`--filler LETTER` (`encrypt`, `decrypt`, `solve`; default `X`, the course model): the
+letter Playfair inserts between two equal letters of a pair and as padding at an odd
+end. When the filler itself would be doubled, the alternative filler is used (Q for
+filler X, X for any other filler). `encrypt` uses it to prepare the plaintext;
+`decrypt --clean` and `solve` use it for the heuristic clean-up, which removes the
+filler but never the alternative filler. The search does not depend on it. Opgave 2
+uses Q as its filler (DECISIONS S02–S03), so solve it with `--filler Q`. Any value
+other than one letter A–Z except J (case-insensitive) is a usage error (exit 2).
 
 `solve` prints one progress line per run on stderr and a summary on stdout (all languages
 with score and the start of their plaintext, best language, canonical key, keyword

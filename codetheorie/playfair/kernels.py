@@ -17,14 +17,14 @@ from codetheorie.common.langdata import NGramTable
 class PlayfairKernels:
     square_from_keyword: Callable[[str], str]
     letter_positions: Callable[[str], dict[str, tuple[int, int]]]
-    prepare_plaintext: Callable[[str], str]
+    prepare_plaintext: Callable[[str, str], str]  # (letters, filler) (SPEC §4.6, change 02b)
     encrypt_prepared: Callable[..., str]
     decrypt_text: Callable[..., str]
     ngram_score: Callable[[str, NGramTable], float]
     average_ngram_score: Callable[[str, NGramTable], float]
     choose_language: Callable[[Mapping[str, float]], list[str]]
     search_one: Callable[..., AnnealResult[str]]
-    clean_plaintext: Callable[[str], str]
+    clean_plaintext: Callable[[str, str], str]  # (prepared, filler) (SPEC §4.6, change 02b)
 
     @classmethod
     def default(cls) -> Self:

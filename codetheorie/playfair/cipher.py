@@ -7,6 +7,7 @@ from enum import StrEnum
 
 from codetheorie.common.alphabet import AZ, from_indices
 from codetheorie.common.text import strip_and_upper
+from codetheorie.playfair.config import FILLER
 from codetheorie.playfair.prepare import prepare_plaintext
 from codetheorie.playfair.square import Square
 
@@ -250,7 +251,9 @@ def normalise_plaintext(raw: str) -> str:
     return strip_and_upper(raw, AZ, error_message=PLAINTEXT_ERROR).text
 
 
-def encrypt_text(square: Square, raw_plaintext: str, variant: Variant = Variant.COURSE) -> str:
-    """Infra pipeline: normalise_plaintext (§9.1) → prepare_plaintext (K03) → K06."""
-    return encrypt_prepared(square, prepare_plaintext(normalise_plaintext(raw_plaintext)),
-                            variant)
+def encrypt_text(square: Square, raw_plaintext: str, variant: Variant = Variant.COURSE,
+                 filler: str = FILLER) -> str:
+    """Infra pipeline: normalise_plaintext (§9.1) → prepare_plaintext (K03, with the filler
+    letter, change 02b) → K06."""
+    return encrypt_prepared(square, prepare_plaintext(normalise_plaintext(raw_plaintext),
+                                                      filler), variant)

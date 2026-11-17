@@ -19,3 +19,8 @@ pseudocode, hints and references, and the `NotImplementedError` body).
 | `benchmarks/__init__.py`, `benchmarks/bench_playfair.py` | `prompts/02_infrastructure.md` | 2026-11-16 | benchmark (SPEC §12.4) |
 | `pyproject.toml`, `.gitignore` (project block) | `prompts/02_infrastructure.md` | 2026-11-16 | project metadata, pytest/ruff configuration |
 | `README.md`, `DECISIONS.md`, `AI_USAGE.md` | `prompts/02_infrastructure.md` | 2026-11-16 | documentation; DECISIONS D01–D12 copied from SPEC §13 |
+| `SPEC.md` | `prompts/02b_filler_flag.md` | 2026-11-17 | filler parameter; places tagged "(change 02b)" |
+| `codetheorie/playfair/prepare.py` (signature lines and docstrings of K03 `prepare_plaintext` and K20 `clean_plaintext` only; bodies: student) | `prompts/02b_filler_flag.md` | 2026-11-17 | new `filler` parameter, "What changed (02b)" notes |
+| `codetheorie/playfair/config.py`, `kernels.py`, `cipher.py` (`encrypt_text` only), `solve.py`, `output.py`, `cli.py` | `prompts/02b_filler_flag.md` | 2026-11-17 | `FILLER`, `--filler` flag and validation, filler in `SolveConfig`, key.json, clean-up header, summary, preflight |
+| `tests/fakes.py`, `tests/playfair/test_prepare.py`, `tests/playfair/test_cli.py`, `tests/playfair/test_solve_infra.py` (added tests only) | `prompts/02b_filler_flag.md` | 2026-11-17 | filler-aware fakes; new kernel tests (filler Q) and infrastructure tests (`--filler`) |
+| `README.md` | `prompts/02b_filler_flag.md` | 2026-11-17 | `--filler` option and the Opgave 2 command |

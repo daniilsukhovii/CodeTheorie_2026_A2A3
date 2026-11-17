@@ -37,6 +37,17 @@ def identity(text: str) -> str:
     return text
 
 
+def fake_prepare_plaintext(letters: str, filler: str = "X") -> str:
+    """Echo of the input; accepts the filler argument (change 02b). Not a preparation."""
+    return letters
+
+
+def filler_echo_prepare(letters: str, filler: str = "X") -> str:
+    """Echo of the input followed by the filler letter it received, so a test can see which
+    filler the CLI passed to K03 (SPEC §10.1, change 02b). Not a preparation."""
+    return letters + filler
+
+
 FAKE_CIPHERTEXT = "AB" * 350
 """The synthetic ciphertext used with these fakes (not a Playfair ciphertext)."""
 
@@ -76,15 +87,16 @@ def fake_search_one(ciphertext: str, table: NGramTable, initial_key: str, rng: r
     return AnnealResult(key, -1.0, key, -1.0, 3, 1, 1)
 
 
-def fake_clean_plaintext(prepared: str) -> str:
-    return prepared.lower()
+def fake_clean_plaintext(prepared: str, filler: str = "X") -> str:
+    """Lower-case echo tagged with the filler letter it received (change 02b)."""
+    return f"{prepared.lower()}<{filler}>"
 
 
 def fake_kernels() -> PlayfairKernels:
     return PlayfairKernels(
         square_from_keyword=fake_square_from_keyword,
         letter_positions=fake_letter_positions,
-        prepare_plaintext=identity,
+        prepare_plaintext=fake_prepare_plaintext,
         encrypt_prepared=fake_encrypt_prepared,
         decrypt_text=fake_decrypt_text,
         ngram_score=fake_ngram_score,

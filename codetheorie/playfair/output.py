@@ -5,13 +5,20 @@ from pathlib import Path
 
 from codetheorie import __version__
 from codetheorie.common.results import write_csv, write_json
-from codetheorie.playfair.config import NGRAM_N
+from codetheorie.playfair.config import FILLER, NGRAM_N
 from codetheorie.playfair.solve import RunResult, SolveResult
 from codetheorie.playfair.square import format_square
 
 SCHEMA = "codetheorie.playfair.solve/1"
-CLEAN_HEADER = ("# HEURISTIC clean-up (SPEC 5.10): X between equal letters of consecutive pairs "
-                "and a final X removed; I may stand for J")
+
+
+def clean_header(filler: str) -> str:
+    """Line 1 of plaintext_clean.txt (SPEC §10.2.3, change 02b): names the filler letter."""
+    return (f"# HEURISTIC clean-up (SPEC 5.10, filler {filler}): {filler} between equal "
+            f"letters of consecutive pairs and a final {filler} removed; I may stand for J")
+
+
+CLEAN_HEADER = clean_header(FILLER)  # the header for the default filler X
 RUNS_HEADER = ("index", "round", "language", "restart", "seed", "status", "iterations",
                "accepted", "seconds", "search_score", "full_sum", "full_avg", "solved",
                "key_found", "key_canonical", "equivalent_to_best", "preview")
@@ -40,7 +47,8 @@ def key_json(result: SolveResult) -> dict[str, object]:
                        "t0": p.t0, "t_step": p.t_step,
                        "iterations_per_step": p.iterations_per_step,
                        "score_letters": p.score_letters, "ngram_n": NGRAM_N,
-                       "workers": cfg.workers, "exhaustive": cfg.exhaustive},
+                       "workers": cfg.workers, "exhaustive": cfg.exhaustive,
+                       "filler": cfg.filler},
         "solved": result.solved,
         "language": best.language,
         "key_found": best.key,
@@ -83,7 +91,8 @@ def write_solve_outputs(result: SolveResult) -> list[Path]:
     paths = [out / name for name in FILES]
     write_json(paths[0], key_json(result))
     paths[1].write_text(result.best.plaintext + "\n", encoding="utf-8")
-    paths[2].write_text(f"{CLEAN_HEADER}\n{result.clean_plaintext}\n", encoding="utf-8")
+    paths[2].write_text(f"{clean_header(result.config.filler)}\n{result.clean_plaintext}\n",
+                        encoding="utf-8")
     write_csv(paths[3], RUNS_HEADER, (run_row(r, result.best) for r in result.runs))
     return paths
 
@@ -125,7 +134,7 @@ def format_summary(result: SolveResult) -> str:
         f"Key (canonical): {_blocks(best.key_canonical)}   raw: {_blocks(best.key)}",
         keyword_line(result),
         f"Re-encryption check: {'OK' if result.reencrypt_ok else 'MISMATCH'}",
-        f"Clean plaintext (heuristic): {result.clean_plaintext}",
+        f"Clean plaintext (heuristic, filler {cfg.filler}): {result.clean_plaintext}",
     ]
     if result.alternatives:
         alts = "; ".join(f"{_blocks(r.key_canonical)} ({r.language} {r.full_avg:.3f})"

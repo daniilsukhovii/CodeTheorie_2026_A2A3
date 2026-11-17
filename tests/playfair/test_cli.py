@@ -192,3 +192,76 @@ def test_check_reencryption_with_fakes(tmp_path: Path, monkeypatch: pytest.Monke
     code, out, _ = run(capsys, "check", str(ct), "--key", "PALMERSTON", "--plaintext", str(bad))
     assert code == 1 and out.endswith("re-encryption: MISMATCH at digraph 3\n")
     assert run(capsys, "check", str(ct), "--key", "PALMERSTON")[0] == 2
+
+
+# ------------------------------------------------------------- --filler (change 02b)
+
+FILLER_ERROR = "Error: --filler must be one letter A-Z except J\n"
+
+
+@pytest.mark.parametrize("command", [
+    ("encrypt", *KW, "AB"),
+    ("decrypt", *KW, "--clean", "AB"),
+    ("solve", "assignment/02-OPGAVE-playfair.txt"),
+])
+@pytest.mark.parametrize("bad", ["J", "j", "XY", "1", "", "-", "Ä", "ı"])
+def test_filler_validation(monkeypatch: pytest.MonkeyPatch,
+                           capsys: pytest.CaptureFixture[str], command: tuple[str, ...],
+                           bad: str) -> None:
+    """SPEC §10.1 (change 02b): --filler accepts one letter of PLAYFAIR25; else exit 2
+    before any kernel, any data or any output directory is touched."""
+    monkeypatch.setattr(cli, "KERNEL_FACTORY", fakes.fake_kernels)
+    monkeypatch.setattr(cli, "PREFLIGHT", None)
+    code, out, err = run(capsys, *command, f"--filler={bad}")
+    assert (code, out, err) == (2, "", FILLER_ERROR)
+
+
+def test_filler_reaches_prepare(monkeypatch: pytest.MonkeyPatch,
+                                capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC §10.1 (change 02b): encrypt passes the filler (upper-cased) to K03; the
+    default is X (fake K03 echoes the filler it received)."""
+    from dataclasses import replace
+
+    kernels = replace(fakes.fake_kernels(), prepare_plaintext=fakes.filler_echo_prepare)
+    monkeypatch.setattr(cli, "KERNEL_FACTORY", lambda: kernels)
+    assert run(capsys, "encrypt", *KW, "--filler", "q", "AB")[:2] == (0, "ABQ\n")
+    assert run(capsys, "encrypt", *KW, "--filler", "Z", "AB")[:2] == (0, "ABZ\n")
+    assert run(capsys, "encrypt", *KW, "AB")[:2] == (0, "ABX\n")
+
+
+def test_filler_reaches_clean(monkeypatch: pytest.MonkeyPatch,
+                              capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC §10.1 (change 02b): decrypt --clean passes the filler to K20; default X."""
+    monkeypatch.setattr(cli, "KERNEL_FACTORY", fakes.fake_kernels)
+    code, out, _ = run(capsys, "decrypt", *KW, "--clean", "--filler", "q", "AB")
+    assert code == 0 and out == "AB\nclean (heuristic): ab<Q>\n"
+    code, out, _ = run(capsys, "decrypt", *KW, "--clean", "AB")
+    assert code == 0 and out == "AB\nclean (heuristic): ab<X>\n"
+    code, out, _ = run(capsys, "decrypt", *KW, "--filler", "Q", "AB")  # no --clean: unused
+    assert code == 0 and out == "AB\n"
+
+
+@pytest.mark.kernel
+@pytest.mark.parametrize(("plain", "cipher"), [
+    ("BALLOON", "CPMKMTNR"), ("TAQQI", "SLKYUK"), ("BOQ", "FRKY"), ("CAT", "ISOK"),
+    ("LORDGRANVILLESDINNERPARTY", "MTTBBNESWHMKMPTCUSGNBRPSOX"), ("balloon", "CPMKMTNR"),
+])
+def test_encrypt_with_filler_q(capsys: pytest.CaptureFixture[str], plain: str,
+                               cipher: str) -> None:
+    """SPEC §5.3/§5.10 (change 02b), §11.11: encrypt --filler Q (lower case q accepted)."""
+    code, out, err = krun(capsys, "encrypt", *KW, "--filler", "q", plain)
+    assert (code, out, err) == (0, cipher + "\n", "")
+
+
+@pytest.mark.kernel
+@pytest.mark.parametrize(("cipher", "prepared", "clean"), [
+    ("CPMKMTNR", "BALQLOON", "BALLOON"),
+    ("ISOK", "CATQ", "CAT"),
+    ("SLKYUK", "TAQXQI", "TAQXQI"),
+    ("MTTBBNESWHMKMPTCUSGNBRPSOX", "LORDGRANVILQLESDINNERPARTY", "LORDGRANVILLESDINNERPARTY"),
+])
+def test_decrypt_clean_with_filler_q(capsys: pytest.CaptureFixture[str], cipher: str,
+                                     prepared: str, clean: str) -> None:
+    """SPEC §5.3/§5.10 (change 02b), §11.11: decrypt --clean --filler Q."""
+    code, out, _ = krun(capsys, "decrypt", *KW, "--clean", "--filler", "Q", cipher)
+    assert code == 0 and out == f"{prepared}\nclean (heuristic): {clean}\n"

@@ -251,3 +251,46 @@ def test_d15_solve_lists_alternatives(tmp_path: Path, synth_data: Path, cipher_f
     keys = [r.key_canonical for r in res.alternatives]
     assert len(keys) == 3 and keys == sorted(keys)
     assert all(r.full_avg >= res.best.full_avg - 0.05 for r in res.alternatives)
+
+
+# ------------------------------------------------------------- --filler (change 02b)
+
+@pytest.mark.usefixtures("fake_cli")
+@pytest.mark.parametrize(("flag", "letter"), [((), "X"), (("--filler", "q"), "Q")])
+def test_solve_filler_in_outputs(tmp_path: Path, synth_data: Path, cipher_file: Path,
+                                 capsys: pytest.CaptureFixture[str], flag: tuple[str, ...],
+                                 letter: str) -> None:
+    """SPEC §10.2.1, §10.2.3, §10.2.5 (change 02b): the filler reaches K20, key.json
+    (parameters.filler), the plaintext_clean.txt header and the summary; default X."""
+    from codetheorie.playfair.output import clean_header
+
+    out = tmp_path / "out"
+    code, stdout, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
+                            "--out", str(out), "--seed", "3", "--workers", "1", *FAST, *flag)
+    assert code == 0, err
+    meta = json.loads((out / "key.json").read_text())
+    assert meta["parameters"]["filler"] == letter
+    lines = (out / "plaintext_clean.txt").read_text().splitlines()
+    assert lines[0] == clean_header(letter) and f"filler {letter}" in lines[0]
+    assert lines[1].endswith(f"<{letter}>")  # the fake K20 received the filler
+    summary = [x for x in stdout.splitlines() if x.startswith("Clean plaintext")]
+    assert summary == [f"Clean plaintext (heuristic, filler {letter}): {lines[1]}"]
+
+
+def test_clean_header_default_is_x() -> None:
+    """SPEC §10.2.3 (change 02b): CLEAN_HEADER is the header for the default filler X."""
+    from codetheorie.playfair.output import clean_header
+
+    assert clean_header("X") == CLEAN_HEADER
+    assert CLEAN_HEADER.startswith("# HEURISTIC clean-up (SPEC 5.10, filler X): X between")
+
+
+def test_filler_validated_in_config(tmp_path: Path, synth_data: Path,
+                                    cipher_file: Path) -> None:
+    """SPEC §8.1 step 3 (change 02b): an invalid SolveConfig.filler is a usage error."""
+    from codetheorie.common.errors import UsageError
+
+    for bad in ("J", "q", "XY", ""):
+        with pytest.raises(UsageError, match="--filler must be one letter A-Z except J"):
+            solve(_cfg(cipher_file, synth_data, tmp_path / "o", filler=bad),
+                  fakes.fake_kernels(), run_preflight=None)
