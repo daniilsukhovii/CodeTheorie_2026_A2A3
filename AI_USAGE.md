@@ -24,3 +24,4 @@ pseudocode, hints and references, and the `NotImplementedError` body).
 | `codetheorie/playfair/config.py`, `kernels.py`, `cipher.py` (`encrypt_text` only), `solve.py`, `output.py`, `cli.py` | `prompts/02b_filler_flag.md` | 2026-11-17 | `FILLER`, `--filler` flag and validation, filler in `SolveConfig`, key.json, clean-up header, summary, preflight |
 | `tests/fakes.py`, `tests/playfair/test_prepare.py`, `tests/playfair/test_cli.py`, `tests/playfair/test_solve_infra.py` (added tests only) | `prompts/02b_filler_flag.md` | 2026-11-17 | filler-aware fakes; new kernel tests (filler Q) and infrastructure tests (`--filler`) |
 | `README.md` | `prompts/02b_filler_flag.md` | 2026-11-17 | `--filler` option and the Opgave 2 command |
+| `prompts/03_verification_answer.md` | verification prompt 03 (pasted in the session; not yet saved under `prompts/`) | 2026-11-17 | independent black-box verification report of the Opgave 2 result; no code changed |

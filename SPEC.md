@@ -877,7 +877,7 @@ The initial state is scored once before the loop.
 | `NGRAM_N` | 4 | [S B3, M §8] | — |
 | `T0`, `T_STEP`, `ITERATIONS_PER_STEP` | 46.0, 0.46, 3000 | [S B3] | `--t0`, `--t-step`, `--iterations-per-step` |
 | `SCORE_LETTERS` | 600 | [S B3] | `--score-letters` |
-| `MAX_RUNS` | 80, total over all languages | [S B4] (answer Q02) | `--max-runs` |
+| `MAX_RUNS` | 60, total over all languages (DECISIONS S04; originally 80) | [S B4] (answer Q02) | `--max-runs` |
 | `SOLVED_THRESHOLD` | −11.5 nats per 4-gram, one value for all languages | [S B4] (answer Q01) | `--threshold` |
 | `TIE_MARGIN` | 0.05 nats per 4-gram | [S D15] (answer Q04) | `--tie-margin` |
 | `MUTATION_PROBABILITIES` | 0.90 / 0.05 / 0.05 (letters / rows / columns), used by K15 | [S B2, M §8] (answer Q07) | — |
@@ -964,7 +964,9 @@ the remaining running tasks are stopped with `ProcessPoolExecutor.terminate_work
 (new in 3.14). `RoundsOutcome.results` = exactly the runs of the sequence. Consequently
 every selected language has at least one run [S D14], and the output for a given seed and
 parameters is identical (except timings) for every `--workers` value, in both modes
-(answer Q03). Ctrl-C: terminate workers, write the outputs of completed runs with
+(answer Q03). `terminated` (key.json `runs.terminated`) counts speculative tasks that were
+already running when the sequence was complete; it depends on timing like the timings
+themselves and is not part of the reproducibility promise (verification 03, check 9). Ctrl-C: terminate workers, write the outputs of completed runs with
 `"interrupted": true`, exit 130.
 
 ### 8.5 Evaluating one run (`run_one`, in the worker)
@@ -1433,8 +1435,9 @@ workers:
 
 Measured on the development machine (S04; `results/playfair-20261117-211140/runs.csv`):
 `t_run` ≈ 238 s per run with 12 workers under full load, about 2× the 115 s of the planning
-prototype in one process. Worst case: `⌈60/12⌉ = 5` rounds → ≈ 1 190 s ≈ 19.8 min, at the
-limit of the target (the original 80 runs would need 7 rounds ≈ 28 min). The required
+prototype in one process. Worst case: 60 runs = 10 rounds of §8.2, executed as `⌈60/12⌉ = 5`
+batches of 12 parallel runs → ≈ 1 190 s ≈ 19.8 min, at the
+limit of the target (the original 80 runs would need 7 batches ≈ 28 min). The required
 `t_run` at W = 12 is ≤ 240 s.
 
 ### 12.4 Benchmark `benchmarks/bench_playfair.py`
@@ -1539,7 +1542,7 @@ parameters and seed.
   - The six languages take turns (a round consists of one run per language).
   The search stops at the end of the first round in which at least one run has crossed the threshold.
   All languages that have already produced a run are displayed (D14).
-  The `--exhaustive` mode further implements your proposed approach: a language with a "solved" run is no longer scheduled, while the others continue searching up to a limit of 80 runs.
+  The `--exhaustive` mode further implements your proposed approach: a language with a "solved" run is no longer scheduled, while the others continue searching up to a limit of 80 runs. (Note, S04: the limit is now 60 runs.)
 - **Q04 (D15)** What does "similar scores" mean (margin in nats per 4-gram) and over which
   runs (all languages, or only the best language)? SPEC: margin unset; scope all runs.
   - A: TIE_MARGIN = 0.05 nats per 4-gram (as in the example in §10.2.5). All runs for all languages are included, deduplicated by `key_canonical`, and sorted alphabetically.
@@ -1585,6 +1588,7 @@ parameters and seed.
   - A: (ä, ö, ü, ß, ñ, é) ==> (A, O, U, S, N, E). This is just a statement for the report; the loader continues to discard n-grams containing ÄÖÜßÑ.
 - **Q17 (C2)** On which machine and worker count must the 20-minute target hold? With
   12 logical CPUs the per-run time must stay ≤ 171 s under full load (§12.3).
+  (Note, S04: with `max_runs` = 60 the bound is ≤ 240 s; measured ≈ 238 s.)
   - A: The target applies to the development machine (12 logical CPUs, `workers = os.process_cpu_count()`). For other machines, the requirement is defined by the benchmark in §12.4.
 - **Q18 (CLAUDE.md vs prompt)** CLAUDE.md lists the allowed kernel test sources (golden
   vectors, properties, synthetic); the trap cases of ASSUMPTIONS D are student-supplied
