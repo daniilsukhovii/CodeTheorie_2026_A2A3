@@ -45,7 +45,6 @@ def prepare_plaintext(letters: str) -> str:
             END
         END
         RETURN out joined into one string
-
     Hints
         - Think in PAIRS, not in letters: the doubled-letter check compares the two letters
           that would form the current pair, not every neighbouring pair of letters.
@@ -62,7 +61,28 @@ def prepare_plaintext(letters: str) -> str:
     slides [L] les 1, slide 18 ("Bij oneven aantal letters: extra X achteraan");
     ASSUMPTIONS.md A2, D1-D4, D6.
     """
-    raise NotImplementedError("student kernel: prepare_plaintext")
+
+    s = letters.replace("J", "I")
+    out = []
+    i = 0
+    while i < len(s):
+        a = s[i]
+        filler = 'Q' if a == 'X' else 'X'
+        out.append(a)
+
+        if i + 1 == len(s):
+            out.append(filler)
+            i += 1
+        elif s[i + 1] == a:
+            out.append(filler)
+            i += 1
+        else:
+            out.append(s[i + 1])
+            i += 2
+
+    return ''.join(out)
+
+
 
 
 # STUDENT KERNEL
@@ -99,6 +119,7 @@ def clean_plaintext(prepared: str) -> str:
         IF out is not empty AND its last letter = 'X' THEN remove that last letter END
         RETURN out joined into one string
 
+
     Hints
         - Decide on the ORIGINAL digraphs (positions 2k, 2k + 1), not on the text after
           earlier removals: removing a letter shifts all later positions.
@@ -109,4 +130,29 @@ def clean_plaintext(prepared: str) -> str:
     Complexity: O(len(prepared)).
     References: SPEC.md §4.2, §5.10, §10.2.3; ASSUMPTIONS.md B5; docs/PLAYFAIR_MODEL.md §3, §5.
     """
-    raise NotImplementedError("student kernel: clean_plaintext")
+
+    pairs = [
+        (prepared[k], prepared[k + 1])
+        for k in range(0, len(prepared), 2)
+    ]
+    out = []
+
+    number_of_pairs = len(pairs)
+
+    for k in range(number_of_pairs):
+        a, b = pairs[k]
+        out.append(a)
+        if not (
+                b == 'X'
+                and k + 1 < number_of_pairs
+                and pairs[k + 1][0] == a
+        ):
+            out.append(b)
+
+
+    if out and out[-1] == 'X':
+        out.pop()
+
+    return ''.join(out)
+
+

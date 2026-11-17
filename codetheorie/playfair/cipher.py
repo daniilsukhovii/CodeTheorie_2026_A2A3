@@ -5,7 +5,7 @@ All row/column arithmetic is modulo 5 with a NON-NEGATIVE result.
 
 from enum import StrEnum
 
-from codetheorie.common.alphabet import AZ
+from codetheorie.common.alphabet import AZ, from_indices
 from codetheorie.common.text import strip_and_upper
 from codetheorie.playfair.prepare import prepare_plaintext
 from codetheorie.playfair.square import Square
@@ -52,6 +52,7 @@ def encrypt_digraph(square: Square, a: str, b: str, variant: Variant = Variant.C
         END
         where "letter at (r, c)" = key[5·r + c]
 
+
     Hints
         - Check "same row" BEFORE "rectangle"; "same row" and "same column" cannot both hold
           because a ≠ b.
@@ -67,7 +68,26 @@ def encrypt_digraph(square: Square, a: str, b: str, variant: Variant = Variant.C
     References: SPEC.md §4.3, §5.4, §11.3-11.4; docs/PLAYFAIR_MODEL.md §4, §6; course notes [N]
     ch. 1, Example 1.3, pp. 19-21; slides [L] les 1, slides 15-17.
     """
-    raise NotImplementedError("student kernel: encrypt_digraph")
+
+    ra, ca = square.pos[a]
+    rb, cb = square.pos[b]
+
+    if ra == rb:
+        ia = ra * 5 + (ca + 1) % 5
+        ib = rb * 5 + (cb + 1) % 5
+
+    elif ca == cb:
+        ia = ((ra + 1) % 5) * 5 + ca
+        ib = ((rb + 1) % 5) * 5 + cb
+
+    else:
+        ia = ra * 5 + cb
+        ib = rb * 5 + ca
+
+    return square.key[ia] + square.key[ib]
+
+
+
 
 
 # STUDENT KERNEL
@@ -109,7 +129,24 @@ def decrypt_digraph(square: Square, a: str, b: str, variant: Variant = Variant.C
     References: SPEC.md §4.3, §5.5, §11.3-11.4; docs/PLAYFAIR_MODEL.md §5, §6; course notes [N]
     pp. 19-21 ("dezelfde regels, maar dan omgekeerd"); slides [L] les 1, slides 15-17.
     """
-    raise NotImplementedError("student kernel: decrypt_digraph")
+
+    ra, ca = square.pos[a]
+    rb, cb = square.pos[b]
+
+    if ra == rb:
+        ia = ra * 5 + (ca - 1) % 5
+        ib = rb * 5 + (cb - 1) % 5
+
+    elif ca == cb:
+        ia = ((ra - 1) % 5) * 5 + ca
+        ib = ((rb - 1) % 5) * 5 + cb
+
+    else:
+        ia = ra * 5 + cb
+        ib = rb * 5 + ca
+
+    return square.key[ia] + square.key[ib]
+
 
 
 # STUDENT KERNEL
@@ -138,6 +175,7 @@ def encrypt_prepared(square: Square, prepared: str, variant: Variant = Variant.C
         END
         RETURN out joined into one string
 
+
     Hints
         - Pairs, not letters: step 2, and never let a pair straddle two digraphs.
         - Validate before encrypting so that a bad input never produces half a ciphertext.
@@ -145,7 +183,18 @@ def encrypt_prepared(square: Square, prepared: str, variant: Variant = Variant.C
     Complexity: O(len(prepared)).
     References: SPEC.md §4.3, §5.5, §11.3-11.5; docs/PLAYFAIR_MODEL.md §4, §6; [N] p. 20.
     """
-    raise NotImplementedError("student kernel: encrypt_prepared")
+
+    if len(prepared) % 2 != 0 or 'J' in prepared:
+        raise ValueError
+
+    out = []
+
+    for k in range(0, len(prepared), 2):
+        if prepared[k] == prepared[k + 1]:
+            raise ValueError
+        out.append(encrypt_digraph(square, prepared[k], prepared[k + 1]))
+
+    return ''.join(out)
 
 
 # STUDENT KERNEL
@@ -186,7 +235,14 @@ def decrypt_text(square: Square, ciphertext: str, variant: Variant = Variant.COU
     References: SPEC.md §4.3, §5.5, §8.5, §12.2; docs/PLAYFAIR_MODEL.md §5, §6; [N] p. 20;
     ASSUMPTIONS.md D13.
     """
-    raise NotImplementedError("student kernel: decrypt_text")
+
+    out = []
+    for k in range(0, len(ciphertext), 2):
+        out.append(decrypt_digraph(square, ciphertext[k], ciphertext[k + 1]))
+
+    return ''.join(out)
+
+
 
 
 def normalise_plaintext(raw: str) -> str:

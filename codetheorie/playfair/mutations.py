@@ -29,7 +29,6 @@ def swap_letters(key: str, i: int, j: int) -> str:
         letters ← a COPY of key as a mutable list of 25 letters
         exchange letters[i] and letters[j]
         RETURN letters joined into one string
-
     Hints
         - Strings are immutable in Python, so converting to a list creates the copy you
           need; if you ever represent keys as lists, copy BEFORE changing — the annealing
@@ -39,7 +38,11 @@ def swap_letters(key: str, i: int, j: int) -> str:
     Complexity: O(25).
     References: SPEC.md §4.4, §11.9; ASSUMPTIONS.md B2; docs/PLAYFAIR_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: swap_letters")
+
+    letters = list(key)
+    letters[i], letters[j] = letters[j], letters[i]
+    return "".join(letters)
+
 
 
 # STUDENT KERNEL
@@ -69,7 +72,12 @@ def swap_rows(key: str, r1: int, r2: int) -> str:
     Complexity: O(25).
     References: SPEC.md §4.4, §11.9; ASSUMPTIONS.md B2; docs/PLAYFAIR_MODEL.md §2, §8.
     """
-    raise NotImplementedError("student kernel: swap_rows")
+    rows = [key[i:i + 5] for i in range(0, 25, 5)]
+
+    rows[r1], rows[r2] = rows[r2], rows[r1]
+
+    return "".join(rows)
+
 
 
 # STUDENT KERNEL
@@ -93,6 +101,7 @@ def swap_columns(key: str, c1: int, c2: int) -> str:
         END
         RETURN letters joined into one string
 
+
     Hints
         - Columns are "every 5th letter", not consecutive letters — the most common mistake
           is swapping a block of 5 consecutive letters (that is a row swap).
@@ -100,7 +109,14 @@ def swap_columns(key: str, c1: int, c2: int) -> str:
     Complexity: O(25).
     References: SPEC.md §4.4, §11.9; ASSUMPTIONS.md B2; docs/PLAYFAIR_MODEL.md §2, §8.
     """
-    raise NotImplementedError("student kernel: swap_columns")
+
+    letters = list(key)
+
+    for r in range(5):
+        i = 5 * r + c1
+        j = 5 * r + c2
+        letters[i], letters[j] = letters[j], letters[i]
+    return "".join(letters)
 
 
 # STUDENT KERNEL
@@ -144,4 +160,18 @@ def mutate_key(key: str, rng: random.Random) -> str:
     Complexity: O(25).
     References: SPEC.md §4.4, §7.5, §11.9; ASSUMPTIONS.md B2; docs/PLAYFAIR_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: mutate_key")
+
+    p_letters, p_rows, p_columns = MUTATION_PROBABILITIES
+    u = rng.random()
+    if u < p_letters:
+        i, j = rng.sample(range(25), 2)
+        return swap_letters(key, i, j)
+
+    elif u < p_letters + p_rows:
+        r1, r2 = rng.sample(range(5), 2)
+        return swap_rows(key, r1, r2)
+
+    else:
+        c1, c2 = rng.sample(range(5), 2)
+        return swap_columns(key, c1, c2)
+

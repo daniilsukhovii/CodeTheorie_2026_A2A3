@@ -86,4 +86,12 @@ def search_one(
     References: SPEC.md §4.5, §7.1, §7.3-7.4, §8.5, §12.1-12.2; ASSUMPTIONS.md B1-B3;
     docs/PLAYFAIR_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: search_one")
+    prefix = ciphertext[:params.score_letters]
+    def score_of(key: str) ->  float | int:
+        return ngram_score(decrypt_text( make_square(key),prefix ), table)
+
+    schedule = linear_schedule(params.t0, params.t_step, params.iterations_per_step)
+    return anneal(initial_key, score_of, mutate_key, schedule, rng, on_step)
+
+
+

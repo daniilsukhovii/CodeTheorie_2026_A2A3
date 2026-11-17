@@ -8,7 +8,7 @@ import random
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from codetheorie.common.alphabet import PLAYFAIR25
+from codetheorie.common.alphabet import PLAYFAIR25, AZ
 from codetheorie.common.errors import InputError
 from codetheorie.playfair.config import KEYWORD_MIN_TAIL, KEYWORD_POSSIBLE_TAIL
 
@@ -81,7 +81,23 @@ def square_from_keyword(keyword: str) -> str:
     ch. 1, Example 1.3 "Playfair", pp. 19-21; slides [L] les 1, slides 15-18;
     ASSUMPTIONS.md D11, D12.
     """
-    raise NotImplementedError("student kernel: square_from_keyword")
+    used = set()
+    key = []
+    for c in keyword:
+        s = c
+        if c == 'J':
+            s = 'I'
+        if s not in used:
+            key.append(s)
+            used.add(s)
+
+    for c in PLAYFAIR25:
+        if c not in used:
+            key.append(c)
+            used.add(c)
+
+    return ''.join(key)
+
 
 
 # STUDENT KERNEL
@@ -119,7 +135,12 @@ def letter_positions(key: str) -> dict[str, tuple[int, int]]:
     References: SPEC.md §4.1, §5.1, §11.1; docs/PLAYFAIR_MODEL.md §2; course notes [N]
     pp. 19-21.
     """
-    raise NotImplementedError("student kernel: letter_positions")
+    positions = {}
+    for n in range(25):
+        positions[key[n]] = (n // 5, n % 5)
+    return positions
+
+
 
 
 def shift_key(key: str, dr: int, dc: int) -> str:

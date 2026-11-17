@@ -58,15 +58,6 @@ def accept(delta: float, temperature: float, rng: random.Random) -> bool:
         u ← next uniform number in [0, 1) from rng
         RETURN u < e^(delta ÷ T)
 
-    """
-    if delta >= 0:
-        return True
-
-    u = rng.uniform(0,1)
-    return u < math.exp(delta / temperature)
-
-    """
-
     Hints
         - Draw u only in the "worse" branch, as in the pseudocode. Drawing it on every call
           is also correct, but it changes the random stream, so a seed then reproduces a
@@ -81,7 +72,11 @@ def accept(delta: float, temperature: float, rng: random.Random) -> bool:
     Complexity: O(1).
     References: SPEC.md §3.8, §7.3, §11.9; docs/PLAYFAIR_MODEL.md §8 ("acceptance exp(Δ/T)").
     """
-    raise NotImplementedError("student kernel: accept")
+    if delta >= 0:
+        return True
+
+    u = rng.uniform(0,1)
+    return u < math.exp(delta / temperature)
 
 
 # STUDENT KERNEL
@@ -107,20 +102,7 @@ def linear_schedule(t0: float, t_step: float, iterations_per_step: int) -> list[
             append ( t0 − k · t_step , iterations_per_step ) to result
         END
         RETURN result
-    """
 
-    if t0 <= 0 or t_step <= 0 or iterations_per_step < 1:
-        raise ValueError("strictly decreasing temperatures")
-    k = round(t0/t_step)
-
-    result = []
-    for k in range(k):
-        result.append((t0-k*t_step, iterations_per_step))
-    return result
-
-
-
-    """
     Hints
         - Floating point: t0 ÷ t_step is not always an exact integer (46 ÷ 0.46 happens to
           give 100.0, but other pairs give e.g. 99.99999999999999), so take the NEAREST
@@ -135,7 +117,14 @@ def linear_schedule(t0: float, t_step: float, iterations_per_step: int) -> list[
     Complexity: O(K).
     References: SPEC.md §3.8, §7.4, §11.9; ASSUMPTIONS.md B3; docs/PLAYFAIR_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: linear_schedule")
+    if t0 <= 0 or t_step <= 0 or iterations_per_step < 1:
+        raise ValueError("strictly decreasing temperatures")
+    k = round(t0/t_step)
+
+    result = []
+    for k in range(k):
+        result.append((t0-k*t_step, iterations_per_step))
+    return result
 
 
 # STUDENT KERNEL
@@ -190,6 +179,24 @@ def anneal[S](
         END
         RETURN AnnealResult(best, best_score, current, current_score,
                             iterations, accepted, improvements)
+
+    Hints
+        - Keep the best state SEPARATELY from the current one: annealing deliberately
+          walks downhill sometimes, so the final state is often not the best one.
+        - Store scores together with states; never re-score the current state in the loop
+          (scoring is the expensive part: one decryption + 597 table look-ups for Playfair).
+        - States must be immutable values or copied before mutation: if mutate changed its
+          input in place, "best" would silently change together with "current". With
+          Playfair keys as Python str this is automatic (strings are immutable); a list
+          state would need an explicit copy.
+        - Δ = candidate − current (not candidate − best).
+        - Hoist attribute look-ups (e.g. bind rng and the functions to local names) out of
+          the inner loop; it runs 300 000 times per Playfair run.
+
+    Complexity: O(I · (cost(mutate) + cost(score))) for I = total iterations; O(1) extra
+    states.
+    References: SPEC.md §3.8, §7.3-7.4, §11.9; ASSUMPTIONS.md B1, C4;
+    docs/PLAYFAIR_MODEL.md §8.
     """
     current = initial
     current_score = score(initial)
@@ -234,23 +241,4 @@ def anneal[S](
         accepted,
         improvements
     )
-    """
-    Hints
-        - Keep the best state SEPARATELY from the current one: annealing deliberately
-          walks downhill sometimes, so the final state is often not the best one.
-        - Store scores together with states; never re-score the current state in the loop
-          (scoring is the expensive part: one decryption + 597 table look-ups for Playfair).
-        - States must be immutable values or copied before mutation: if mutate changed its
-          input in place, "best" would silently change together with "current". With
-          Playfair keys as Python str this is automatic (strings are immutable); a list
-          state would need an explicit copy.
-        - Δ = candidate − current (not candidate − best).
-        - Hoist attribute look-ups (e.g. bind rng and the functions to local names) out of
-          the inner loop; it runs 300 000 times per Playfair run.
 
-    Complexity: O(I · (cost(mutate) + cost(score))) for I = total iterations; O(1) extra
-    states.
-    References: SPEC.md §3.8, §7.3-7.4, §11.9; ASSUMPTIONS.md B1, C4;
-    docs/PLAYFAIR_MODEL.md §8.
-    """
-    raise NotImplementedError("student kernel: anneal")
