@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.common import fetch
-from codetheorie.common.errors import LanguageDataError
-from codetheorie.common.langdata import (
+from src.common import fetch
+from src.common.errors import LanguageDataError
+from src.common.langdata import (
     LANGUAGES,
     ct2_path,
     load_table,
@@ -61,7 +61,7 @@ def test_ngram_index() -> None:
 def test_ld1_missing(tmp_path: Path) -> None:
     msg = _error(tmp_path / "ct2" / "nl-4gram-nocs.gz")
     assert msg.startswith("language data not found: ")
-    assert msg.endswith("; run 'python scripts/fetch_language_data.py'")
+    assert msg.endswith("; run 'python src/scripts/fetch_language_data.py'")
 
 
 def test_ld2_not_gzip(tmp_path: Path) -> None:
@@ -132,7 +132,7 @@ def test_ld11_tolerance_for_5grams_is_wider(tmp_path: Path) -> None:
     path = _file(tmp_path, ct2_bytes("nl", 1, AZ, uniform_values(AZ, 1, mass=1.05)))
     assert "outside [0.99, 1.01]" in _error(path)
     # A synthetic 5-gram file would need 26**5 floats (47 MB), so the per-n table is checked.
-    from codetheorie.common.langdata import MASS_TOLERANCE
+    from src.common.langdata import MASS_TOLERANCE
     assert MASS_TOLERANCE[5] == (0.99, 1.15) and MASS_TOLERANCE[4] == (0.99, 1.01)
 
 

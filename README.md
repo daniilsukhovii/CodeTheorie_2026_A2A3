@@ -3,12 +3,13 @@
 Programming assignment of the course Codetheorie (University of Antwerp). This
 repository solves **Opgave 2**: a ciphertext-only attack on a Playfair cipher (5 × 5
 square, I = J) by simulated annealing with 4-gram language scores for six languages
-(nl, en, de, fr, es, it). The shared package `codetheorie/common/` is meant to be reused
+(nl, en, de, fr, es, it). The shared package `src/common/` is meant to be reused
 for Opgaven 1, 3 and 4.
 
-Documents: `SPEC.md` (specification), `ASSUMPTIONS.md` (student decisions),
-`docs/PLAYFAIR_MODEL.md` (the cipher), `docs/LANGUAGE_DATA.md` (the language data),
-`DECISIONS.md`, `AI_USAGE.md` (where AI generated code).
+Documents: `docs/SPEC.md` (specification), `dev_notes/ASSUMPTIONS.md` (student decisions),
+`dev_notes/TRAPCASES.md` (trap cases), `docs/PLAYFAIR_MODEL.md` (the cipher),
+`docs/LANGUAGE_DATA.md` (the language data), `dev_notes/DECISIONS.md`, `dev_notes/PLAN.md`,
+`AI_USAGE.md` (where AI generated code).
 
 > **Status.** The infrastructure, the tests and the stubs of the 20 student kernels exist.
 > Until the student has written the kernels (functions marked `# STUDENT KERNEL`, list
@@ -24,13 +25,13 @@ pip install pytest ruff          # development tools only; the program needs no 
 ```
 
 Nothing has to be installed to run the program: run it from the repository root with
-`python -m codetheorie.playfair …`. (Optional: `pip install -e .` adds a `playfair`
+`python -m src.playfair …`. (Optional: `pip install -e .` adds a `playfair`
 command.)
 
 ## 2. Fetch the language data (once)
 
 ```bash
-python scripts/fetch_language_data.py
+python src/scripts/fetch_language_data.py
 ```
 
 This needs `git`. It makes a sparse clone of
@@ -39,27 +40,27 @@ This needs `git`. It makes a sparse clone of
 `data/ct2/` (git-ignored), validates them, writes `data/ct2/SOURCE.json` and prints the
 commit hash (cite it in the report). Running it again does nothing if the files are intact
 (`--force` downloads again). The test fixtures in `tests/fixtures/` are committed; they
-were built once with `python scripts/make_fixtures.py` (sources: `tests/fixtures/SOURCES.md`).
+were built once with `python src/scripts/make_fixtures.py` (sources: `tests/fixtures/SOURCES.md`).
 
 ## 3. Run
 
 ```bash
 # encrypt / decrypt with a keyword or a 25-letter key
-python -m codetheorie.playfair encrypt --keyword PALMERSTON LORDGRANVILLESDINNERPARTY
-python -m codetheorie.playfair decrypt --keyword PALMERSTON --clean MTTBBNESWHTLMPTCUSGNBRPSOX
-python -m codetheorie.playfair encrypt --key PALMERSTONBCDFGHIKQUVWXYZ -i plain.txt -o cipher.txt
-python -m codetheorie.playfair encrypt --keyword PALMERSTON --filler Q BALLOON   # → CPMKMTNR
-python -m codetheorie.playfair decrypt --keyword PALMERSTON --clean --filler Q CPMKMTNR
+python -m src.playfair encrypt --keyword PALMERSTON LORDGRANVILLESDINNERPARTY
+python -m src.playfair decrypt --keyword PALMERSTON --clean MTTBBNESWHTLMPTCUSGNBRPSOX
+python -m src.playfair encrypt --key PALMERSTONBCDFGHIKQUVWXYZ -i plain.txt -o cipher.txt
+python -m src.playfair encrypt --keyword PALMERSTON --filler Q BALLOON   # → CPMKMTNR
+python -m src.playfair decrypt --keyword PALMERSTON --clean --filler Q CPMKMTNR
 
 # facts of a ciphertext; optional re-encryption check of a result
-python -m codetheorie.playfair check assignment/02-OPGAVE-playfair.txt
-python -m codetheorie.playfair check assignment/02-OPGAVE-playfair.txt --result results/playfair-…
+python -m src.playfair check assignment/02-OPGAVE-playfair.txt
+python -m src.playfair check assignment/02-OPGAVE-playfair.txt --result results/playfair-…
 
 # the attack (all six languages, up to 60 runs in total, all CPUs)
-python -m codetheorie.playfair solve assignment/02-OPGAVE-playfair.txt --seed 12345
-python -m codetheorie.playfair solve FILE --exhaustive     # solved languages stop, others continue
-python -m codetheorie.playfair solve assignment/02-OPGAVE-playfair.txt --filler Q   # Opgave 2
-python -m codetheorie.playfair solve --help                # all options and defaults
+python -m src.playfair solve assignment/02-OPGAVE-playfair.txt --seed 12345
+python -m src.playfair solve FILE --exhaustive     # solved languages stop, others continue
+python -m src.playfair solve assignment/02-OPGAVE-playfair.txt --filler Q   # Opgave 2
+python -m src.playfair solve --help                # all options and defaults
 ```
 
 Plaintext input: letters and whitespace only (accents, punctuation and digits are an
@@ -101,19 +102,19 @@ ruff check .
 Markers: `kernel` (needs a student kernel), `slow` (runs a search), `data` (needs
 `data/ct2/`, skipped with a hint when it is missing). Kernel tests name the SPEC section
 they check; trap-case tests cite `[S D#]` of ASSUMPTIONS.md. A recommended order for
-writing the kernels is the order K01 → K20 of SPEC.md §1 (`codetheorie/kernels.py`).
+writing the kernels is the order K01 → K20 of SPEC.md §1 (`src/kernels.py`).
 
 ## 5. Benchmark
 
 ```bash
-python -m benchmarks.bench_playfair --quick        # ≈ 1 min, extrapolates the full run
-python -m benchmarks.bench_playfair --workers 12   # includes one full 300 000-iteration run
+python -m src.benchmarks.bench_playfair --quick        # ≈ 1 min, extrapolates the full run
+python -m src.benchmarks.bench_playfair --workers 12   # includes one full 300 000-iteration run
 ```
 
 It measures decryption, scoring and mutation speed, search iterations per second, the time
 of one run, the slowdown under parallel load, and projects the best and worst full-solve
 time against the 20-minute target (SPEC §12.3–12.4). It uses a synthetic ciphertext, never
-the Opgave 2 file. Results: table on stdout and `benchmarks/results/bench-<timestamp>.json`.
+the Opgave 2 file. Results: table on stdout and `src/benchmarks/results/bench-<timestamp>.json`.
 
 ## 6. Expected runtime
 

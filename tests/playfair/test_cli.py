@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.playfair import cli
+from src.playfair import cli
 from tests import fakes
 
 
@@ -164,7 +164,7 @@ def test_stub_kernel_maps_to_exit_5(monkeypatch: pytest.MonkeyPatch,
     code, _, err = run(capsys, "encrypt", *KW, "AB")
     assert code == 5
     assert err == ("Error: student kernel 'prepare_plaintext' (K03, "
-                   "codetheorie/playfair/prepare.py) is not implemented yet\n")
+                   "src/playfair/prepare.py) is not implemented yet\n")
 
 
 def test_check_facts(capsys: pytest.CaptureFixture[str]) -> None:

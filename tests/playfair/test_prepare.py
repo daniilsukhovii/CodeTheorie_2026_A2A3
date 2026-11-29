@@ -2,9 +2,9 @@
 
 import pytest
 
-from codetheorie.common.alphabet import AZ
-from codetheorie.common.rng import make_rng
-from codetheorie.playfair.prepare import clean_plaintext, prepare_plaintext
+from src.common.alphabet import AZ
+from src.common.rng import make_rng
+from src.playfair.prepare import clean_plaintext, prepare_plaintext
 
 pytestmark = pytest.mark.kernel
 
@@ -88,8 +88,8 @@ def _alternative(filler: str) -> str:
 def test_preparation_with_filler_q(plain: str, prepared: str, cipher: str) -> None:
     """SPEC §5.3/§5.10 (change 02b): filler Q, alternative X; ciphertexts with the course
     square PALMERSTON (DECISIONS S03; values supplied by the student)."""
-    from codetheorie.playfair.cipher import encrypt_prepared
-    from codetheorie.playfair.square import make_square
+    from src.playfair.cipher import encrypt_prepared
+    from src.playfair.square import make_square
 
     out = prepare_plaintext(plain, "Q")
     assert out == prepared

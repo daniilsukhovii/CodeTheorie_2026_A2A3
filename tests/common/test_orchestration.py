@@ -2,7 +2,7 @@
 
 import pytest
 
-from codetheorie.common.orchestration import StopScope, Task, classify, run_rounds
+from src.common.orchestration import StopScope, Task, classify, run_rounds
 from tests import fakes
 
 GROUPS = ("a", "b", "c")

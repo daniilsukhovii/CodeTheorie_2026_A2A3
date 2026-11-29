@@ -11,15 +11,15 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.common.langdata import LANGUAGES
-from codetheorie.common.rng import derive_seed, make_rng
-from codetheorie.playfair import cli
-from codetheorie.playfair.attack import SearchParams
-from codetheorie.playfair.cipher import decrypt_text, encrypt_prepared
-from codetheorie.playfair.kernels import PlayfairKernels
-from codetheorie.playfair.prepare import prepare_plaintext
-from codetheorie.playfair.solve import RunPayload, run_one
-from codetheorie.playfair.square import canonical_key, make_square, random_key
+from src.common.langdata import LANGUAGES
+from src.common.rng import derive_seed, make_rng
+from src.playfair import cli
+from src.playfair.attack import SearchParams
+from src.playfair.cipher import decrypt_text, encrypt_prepared
+from src.playfair.kernels import PlayfairKernels
+from src.playfair.prepare import prepare_plaintext
+from src.playfair.solve import RunPayload, run_one
+from src.playfair.square import canonical_key, make_square, random_key
 from tests import fakes
 
 pytestmark = [pytest.mark.kernel, pytest.mark.slow, pytest.mark.data]

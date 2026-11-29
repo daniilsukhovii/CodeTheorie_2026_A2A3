@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.common.alphabet import AZ, PLAYFAIR25, from_indices, to_indices
-from codetheorie.common.cli_common import parse_languages, read_text_file, run_main
-from codetheorie.common.errors import InputError, KernelNotImplemented, UsageError
-from codetheorie.common.results import format_cell, prepare_out_dir, write_csv, write_json
-from codetheorie.common.rng import derive_seed, make_rng, resolve_master_seed
-from codetheorie.common.text import find_foreign, strip_and_upper
+from src.common.alphabet import AZ, PLAYFAIR25, from_indices, to_indices
+from src.common.cli_common import parse_languages, read_text_file, run_main
+from src.common.errors import InputError, KernelNotImplemented, UsageError
+from src.common.results import format_cell, prepare_out_dir, write_csv, write_json
+from src.common.rng import derive_seed, make_rng, resolve_master_seed
+from src.common.text import find_foreign, strip_and_upper
 
 
 def test_alphabets() -> None:
@@ -102,6 +102,6 @@ def test_run_main_maps_exit_codes() -> None:
 
 
 def test_kernel_not_implemented_message() -> None:
-    exc = KernelNotImplemented("K01", "square_from_keyword", "codetheorie.playfair.square")
+    exc = KernelNotImplemented("K01", "square_from_keyword", "src.playfair.square")
     assert str(exc) == ("student kernel 'square_from_keyword' (K01, "
-                        "codetheorie/playfair/square.py) is not implemented yet")
+                        "src/playfair/square.py) is not implemented yet")

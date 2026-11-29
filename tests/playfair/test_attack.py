@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.common.langdata import load_table
-from codetheorie.common.rng import make_rng
-from codetheorie.common.scoring import ngram_score
-from codetheorie.playfair.attack import SearchParams, search_one
-from codetheorie.playfair.cipher import decrypt_text, encrypt_prepared
-from codetheorie.playfair.prepare import prepare_plaintext
-from codetheorie.playfair.square import make_square, random_key
+from src.common.langdata import load_table
+from src.common.rng import make_rng
+from src.common.scoring import ngram_score
+from src.playfair.attack import SearchParams, search_one
+from src.playfair.cipher import decrypt_text, encrypt_prepared
+from src.playfair.prepare import prepare_plaintext
+from src.playfair.square import make_square, random_key
 
 pytestmark = [pytest.mark.kernel, pytest.mark.data]
 

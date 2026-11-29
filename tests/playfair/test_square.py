@@ -5,9 +5,9 @@ SPEC §5.1-5.2, §5.6-5.8, §11.1, §11.5.
 
 import pytest
 
-from codetheorie.common.alphabet import AZ, PLAYFAIR25
-from codetheorie.common.rng import make_rng
-from codetheorie.playfair.square import (
+from src.common.alphabet import AZ, PLAYFAIR25
+from src.common.rng import make_rng
+from src.playfair.square import (
     canonical_key,
     equivalent_keys,
     format_square,

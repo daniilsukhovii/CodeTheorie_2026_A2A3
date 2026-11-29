@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.common.errors import KernelNotImplemented
-from codetheorie.common.langdata import LANGUAGES, load_table
-from codetheorie.kernels import KERNELS
-from codetheorie.playfair import cli
-from codetheorie.playfair.attack import SearchParams
-from codetheorie.playfair.output import CLEAN_HEADER, RUNS_HEADER
-from codetheorie.playfair.solve import (
+from src.common.errors import KernelNotImplemented
+from src.common.langdata import LANGUAGES, load_table
+from src.kernels import KERNELS
+from src.playfair import cli
+from src.playfair.attack import SearchParams
+from src.playfair.output import CLEAN_HEADER, RUNS_HEADER
+from src.playfair.solve import (
     RunResult,
     SolveConfig,
     alternatives_of,
@@ -173,7 +173,7 @@ def test_preflight_all_stubs_names_k01(synth_data: Path) -> None:
         preflight(table, funcs)  # type: ignore[arg-type]
     assert info.value.kernel_id == "K01" and info.value.exit_code == 5
     assert str(info.value) == ("student kernel 'square_from_keyword' (K01, "
-                               "codetheorie/playfair/square.py) is not implemented yet")
+                               "src/playfair/square.py) is not implemented yet")
 
 
 def test_preflight_reports_first_missing_in_order(synth_data: Path) -> None:
@@ -262,7 +262,7 @@ def test_solve_filler_in_outputs(tmp_path: Path, synth_data: Path, cipher_file: 
                                  letter: str) -> None:
     """SPEC §10.2.1, §10.2.3, §10.2.5 (change 02b): the filler reaches K20, key.json
     (parameters.filler), the plaintext_clean.txt header and the summary; default X."""
-    from codetheorie.playfair.output import clean_header
+    from src.playfair.output import clean_header
 
     out = tmp_path / "out"
     code, stdout, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
@@ -279,7 +279,7 @@ def test_solve_filler_in_outputs(tmp_path: Path, synth_data: Path, cipher_file: 
 
 def test_clean_header_default_is_x() -> None:
     """SPEC §10.2.3 (change 02b): CLEAN_HEADER is the header for the default filler X."""
-    from codetheorie.playfair.output import clean_header
+    from src.playfair.output import clean_header
 
     assert clean_header("X") == CLEAN_HEADER
     assert CLEAN_HEADER.startswith("# HEURISTIC clean-up (SPEC 5.10, filler X): X between")
@@ -288,7 +288,7 @@ def test_clean_header_default_is_x() -> None:
 def test_filler_validated_in_config(tmp_path: Path, synth_data: Path,
                                     cipher_file: Path) -> None:
     """SPEC §8.1 step 3 (change 02b): an invalid SolveConfig.filler is a usage error."""
-    from codetheorie.common.errors import UsageError
+    from src.common.errors import UsageError
 
     for bad in ("J", "q", "XY", ""):
         with pytest.raises(UsageError, match="--filler must be one letter A-Z except J"):

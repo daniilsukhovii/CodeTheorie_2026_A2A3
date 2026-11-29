@@ -3,14 +3,14 @@
 Markers (registered in pyproject.toml, --strict-markers):
   kernel - needs a student kernel; ``pytest -m "not kernel"`` is green before any exists;
   slow   - runs an annealing search;
-  data   - needs data/ct2 (skipped when absent: run scripts/fetch_language_data.py).
+  data   - needs data/ct2 (skipped when absent: run src/scripts/fetch_language_data.py).
 """
 
 from pathlib import Path
 
 import pytest
 
-from codetheorie.common.langdata import LANGUAGES, ct2_path
+from src.common.langdata import LANGUAGES, ct2_path
 
 REPO = Path(__file__).resolve().parents[1]
 DATA_DIR = REPO / "data"
@@ -26,7 +26,7 @@ def data_available() -> bool:
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if data_available():
         return
-    skip = pytest.mark.skip(reason="run scripts/fetch_language_data.py")
+    skip = pytest.mark.skip(reason="run src/scripts/fetch_language_data.py")
     for item in items:
         if "data" in item.keywords:
             item.add_marker(skip)

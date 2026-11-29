@@ -9,14 +9,14 @@ dependencies = []
 dev = ["pytest", "ruff"]
 
 [project.scripts]
-playfair = "codetheorie.playfair.cli:main"
+playfair = "src.playfair.cli:main"
 
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["codetheorie*"]
+include = ["src*"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers -ra"
@@ -24,7 +24,7 @@ testpaths = ["tests"]
 markers = [
     "kernel: needs a student kernel (fails with NotImplementedError until it is written)",
     "slow: runs an annealing search",
-    "data: needs data/ct2 (run scripts/fetch_language_data.py)",
+    "data: needs data/ct2 (run src/scripts/fetch_language_data.py)",
 ]
 
 [tool.ruff]

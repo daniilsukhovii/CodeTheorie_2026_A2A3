@@ -3,17 +3,17 @@
 
 import pytest
 
-from codetheorie.common.alphabet import PLAYFAIR25
-from codetheorie.common.rng import make_rng
-from codetheorie.playfair.cipher import (
+from src.common.alphabet import PLAYFAIR25
+from src.common.rng import make_rng
+from src.playfair.cipher import (
     decrypt_digraph,
     decrypt_text,
     encrypt_digraph,
     encrypt_prepared,
     encrypt_text,
 )
-from codetheorie.playfair.prepare import prepare_plaintext
-from codetheorie.playfair.square import (
+from src.playfair.prepare import prepare_plaintext
+from src.playfair.square import (
     equivalent_keys,
     make_square,
     random_key,

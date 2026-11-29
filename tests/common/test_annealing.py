@@ -6,8 +6,8 @@ import random
 
 import pytest
 
-from codetheorie.common.annealing import StepInfo, accept, anneal, linear_schedule
-from codetheorie.common.rng import make_rng
+from src.common.annealing import StepInfo, accept, anneal, linear_schedule
+from src.common.rng import make_rng
 
 pytestmark = pytest.mark.kernel
 

@@ -9,9 +9,9 @@ import random
 import time
 from collections.abc import Mapping
 
-from codetheorie.common.annealing import AnnealResult
-from codetheorie.common.langdata import NGramTable
-from codetheorie.playfair.kernels import PlayfairKernels
+from src.common.annealing import AnnealResult
+from src.common.langdata import NGramTable
+from src.playfair.kernels import PlayfairKernels
 
 CONSTANT_KEY = "PALMERSTONBCDFGHIKQUVWXYZ"
 

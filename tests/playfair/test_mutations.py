@@ -2,10 +2,10 @@
 
 import pytest
 
-from codetheorie.common.alphabet import PLAYFAIR25
-from codetheorie.common.rng import make_rng
-from codetheorie.playfair.config import MUTATION_PROBABILITIES
-from codetheorie.playfair.mutations import mutate_key, swap_columns, swap_letters, swap_rows
+from src.common.alphabet import PLAYFAIR25
+from src.common.rng import make_rng
+from src.playfair.config import MUTATION_PROBABILITIES
+from src.playfair.mutations import mutate_key, swap_columns, swap_letters, swap_rows
 from tests.conftest import PALMERSTON as K
 
 pytestmark = pytest.mark.kernel

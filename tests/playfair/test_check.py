@@ -2,8 +2,8 @@
 
 import pytest
 
-from codetheorie.common.errors import InputError
-from codetheorie.playfair.check import ciphertext_facts, first_mismatch, validate_ciphertext
+from src.common.errors import InputError
+from src.playfair.check import ciphertext_facts, first_mismatch, validate_ciphertext
 from tests.conftest import OPGAVE2
 
 

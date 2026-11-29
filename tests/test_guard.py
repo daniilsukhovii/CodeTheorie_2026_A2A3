@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.kernels import KERNELS
+from src.kernels import KERNELS
 
-PACKAGE = Path(__file__).resolve().parents[1] / "codetheorie"
+PACKAGE = Path(__file__).resolve().parents[1] / "src"
 STUB_TEXT = 'NotImplementedError("student kernel:'
 
 

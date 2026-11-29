@@ -5,15 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from codetheorie.common.langdata import LANGUAGES, NGramTable, load_table, load_tables, ngram_index
-from codetheorie.common.rng import make_rng
-from codetheorie.common.scoring import (
+from src.common.langdata import LANGUAGES, NGramTable, load_table, load_tables, ngram_index
+from src.common.rng import make_rng
+from src.common.scoring import (
     average_ngram_score,
     choose_language,
     ngram_score,
     rank_languages,
 )
-from codetheorie.playfair.prepare import prepare_plaintext
+from src.playfair.prepare import prepare_plaintext
 
 pytestmark = pytest.mark.kernel
 
