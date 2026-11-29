@@ -63,16 +63,28 @@ def ngram_score(text: str, table: NGramTable) -> float:
     """
 
     n = table.n
-    if len(text) < n:
-        return 0.0
-    code = [AZ.index(c) for c in text]
-    total = 0
+    length = len(text)
 
-    for i in range(len(text) - n + 1):
-        idx = 0
-        for k in range(n):
-            idx = idx * 26 + code[i + k]
-        total+=table.logp[idx]
+    if length < n:
+        return 0.0
+
+    logp = table.logp
+    code = [ord(c) - 65 for c in text]
+
+    # 26 ** (n - 1): weight of the most significant digit.
+    base = 26 ** (n - 1)
+
+    # Calculate the first n-gram index.
+    idx = 0
+    for k in range(n):
+        idx = idx * 26 + code[k]
+
+    total = logp[idx]
+
+    # Roll the index: remove the first letter and append the next one.
+    for i in range(n, length):
+        idx = (idx % base) * 26 + code[i]
+        total += logp[idx]
 
     return total
 
