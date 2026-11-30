@@ -1,8 +1,9 @@
-# ASSUMPTIONS.md — Opgave 2 (Playfair)
+# ASSUMPTIONS.md — Opgave 2 (Playfair) and Opgave 3 (ADFGVX)
 
 Author: Daniil Sukhovii
 
-Fixed inputs that are not decisions: `docs/PLAYFAIR_MODEL.md` (the cipher) and
+Fixed inputs that are not decisions: `docs/PLAYFAIR_MODEL.md` (the cipher),
+`docs/ADFGVX_MODEL.md` and
 `docs/LANGUAGE_DATA.md` (the language statistics).
 
 ## Short glossary
@@ -358,7 +359,7 @@ same order made of the letters A, B, C, … (for example `BCGFEAD` for `2 3 7 6 
 that the found key can be given back to `decrypt`.
 (c) As (b), and lower-case keywords are accepted.
 
-Decision: (b)
+Decision: (c) and display a warning about it.
 
 ***
 ## XA6 — Form of the square
@@ -375,7 +376,7 @@ error (lowest effort).
 (b) Repair as in [S D12]: keep the first occurrence of a repeated symbol, append the missing
 symbols in the order A–Z then 0–9, and warn.
 
-Decision: (b)
+Decision: (b). Lowercase letters are converted to uppercase with a warning.
 
 ***
 ## XA7 — Language of the plaintext
@@ -415,7 +416,9 @@ only be given to the remaining symbols (no penalty needed).
 symbol or more is reported as an error or as "?".
 (d) Model digits in the language score (needs new tables; high effort).
 
-Decision: (a)
+Decision: (a), The default value is P = -60;
+the additional flag option allows users to specify their own value;
+this is intended for cases where the assumed penalty value is incorrect.
 
 ***
 ## XA9 — Padding
@@ -487,7 +490,7 @@ swap two adjacent blocks of two columns, move a block of two columns; R restarts
 (b) Simulated annealing with the shared loop K18 (prototype: worse at L = 10).
 (c) Exhaustive for small L (8! = 40 320 orders), hill climbing as (a) for L = 9 and 10.
 
-Decision: (a)
+Decision: (a), R = 60.
 
 ***
 ## XB4 — Key lengths and candidates for phase 2
@@ -504,7 +507,7 @@ prototype: the right L had the best score 18/18).
 robust, k times slower phase 2).
 (c) L = 2 … 10 only.
 
-Decision: (b)
+Decision: (b). round = one pass for each pair (candidate, language), that is, k × 6 passes
 
 ***
 ## XB5 — Phase-2 search (substitution)
@@ -546,7 +549,7 @@ effort: reuses the round-based orchestration).
 or new restarts.
 (c) Use the Playfair value −11.5 unchanged.
 
-Decision: (a)
+Decision: (a). T −10.5, M = 60.
 
 ***
 ## XB7 — Equivalent keys and a rotated plaintext
@@ -582,7 +585,7 @@ effort).
 (b) As (a), plus the square as a 6 × 6 table with the labels A D F G V X and the positions of
 the transposition key.
 
-Decision: (b)
+Decision: (b). “clean-up” as a separate file version, solely for the user's convenience; not intended to be accurate.
 
 ***
 ## XC1 — Dependencies
@@ -595,6 +598,9 @@ Context: XC. Engineering. Compare [S C1].
 
 Options: (a) Standard library only, as [S C1] (lowest effort).
 (b) numpy for the phase-1 statistic.
+
+Analysis: numpy is only required for Phase 1 statistics as an optional dependency; Assignment 2 has no dependencies.
+wordninja is a flag option (disabled by default); language-independent: wordninja works with English, but its purpose is to attempt—even if not perfectly—to split the text into words that can theoretically be read.
 
 Decision: (b) + wordninja.
 

@@ -55,7 +55,7 @@ of Antwerp.
 ## Conventions
 
 - Python **3.14**. Standard library only unless `dev_notes/ASSUMPTIONS.md` (C1 or XC1)
-  allows numpy.
+  allows numpy and wordninja.
 - Everything in the repository is **English**: code, comments, docstrings, docs,
   commit messages, CLI output.
 - Type hints everywhere; `ruff`-clean; tests with `pytest`. Kernel tests carry the

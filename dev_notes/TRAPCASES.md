@@ -243,7 +243,7 @@ In/Precondition: Encrypt the plaintext `PRODUCTCIPHERS` with the keyword `OSYMAN
 
 Out/Postcondition: `VDAXFVXXFFGGVADGGFDVGGGAGAXG`.
 Positions of `OSYMANDIAS`: `7 8 10 5 1 6 3 4 2 9` (the two A's are numbered from left to right).
-Intermediate text as in §6 (28 letters); the columns with grid positions 8 and 9 have 2 letters, the others 3.
+Intermediate text as in `docs/ADFGVX_MODEL.md` §6 (28 letters); the columns with grid positions 8 and 9 have 2 letters, the others 3.
 
 ***
 ## XD3 — Encrypt the empty plaintext
@@ -417,7 +417,7 @@ Out/Postcondition: The screen shows:
 - for each of the six languages, the score (average nats per 4-gram) and the beginning of the plaintext [S XA7];
 - for the best result, the transposition key as positions, plus a keyword with the same order made of A, B, C, … [S XA5];
 - the square as a 6 × 6 table with the labels A D F G V X;
-- the plaintext as decrypted, digits included, no clean-up [S XB8].c
+- the plaintext as decrypted, digits included, no clean-up [S XB8].
 
 In addition, `key.json`, `plaintext.txt` and `runs.csv` are written [S XC3].
 
