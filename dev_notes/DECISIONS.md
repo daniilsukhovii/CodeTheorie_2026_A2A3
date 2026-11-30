@@ -2,6 +2,7 @@
 
 D01–D12 are the agent's infrastructure decisions of SPEC.md §13, approved with SPEC.md on
 2026-11-16. Student decisions are in ASSUMPTIONS.md and in the answers of SPEC.md §15.
+D13–D14 are amendments decided by the student during prompt 02.
 
 ***
 ## D01 — flat package `codetheorie/` at the repository root
@@ -14,7 +15,7 @@ Who: agent (Claude Code), approved by the student; modification: Daniil Sukhovii
 
 Analysis: runs with `python -m` without install; matches [S C4] example
 
-Change: flat package `codetheorie/` at the repository root
+Change: flat package at the repository root: `codetheorie/` until 2026-11-29, then `src/`
 
 Modified 2026-11-29 (student, WDD-A1 repository template): the package folder `codetheorie/`
 is renamed to `src/`, and `benchmarks/` and `scripts/` are moved into it (`src/benchmarks/`,
@@ -53,12 +54,15 @@ n = 1–4 are within 1.0000–1.0030.
 
 Analysis: observed 1.000–1.003 for n ≤ 4 [D §1.1]; catches corrupt files
 
-Change: CT2 mass tolerance [0.99, 1.01] for n = 1–4; **[0.99, 1.15] for n = 5** (amended
-2026-11-16, see below)
+Change: CT2 mass tolerance [0.99, 1.01] for n = 1–4; **[0.99, 1.15] for n = 5**
 
 D03 (5-gram tolerance). Decision: keep [0.99, 1.01] for n ≤ 4 and accept
 [0.99, 1.15] for n = 5 (Opgave 2 uses only 4-grams). SPEC.md §6.1/§6.2 still state the
 single range and should be updated by the student.
+
+Note (2026-11-30, prompt 05): SPEC §6.1, the LD11 message of §6.2 and the D03 row of §13
+have been updated to the per-n range; the student confirmed D03 on 2026-11-30 (places
+marked "(change 05)" in SPEC).
 
 Decision: modified
 ***
@@ -188,7 +192,7 @@ Change: kernels injected via `PlayfairKernels`
 
 Decision: accepted
 ***
-## 4-gram minimum in the tests (SPEC §11.7)
+## D13 — 4-gram minimum in the tests (SPEC §11.7)
 
 Phase: Amendments decided by the student during prompt 02
 
@@ -202,7 +206,7 @@ documented range "−18.5 … −23.2" is rounded to one decimal, so the test us
 
 Decision: accepted
 ***
-## Keyword verdicts (answer Q05)
+## D14 — Keyword verdicts (answer Q05)
 
 Phase: Amendments decided by the student during prompt 02
 
@@ -286,6 +290,19 @@ Analysis: 80 runs were found to be too optimistic for the machine this project w
 within the 20 minute time limit.
 
 Change: Changed the maximum number of runs from 80 to 60.
+
+Note (2026-11-30, prompt 05): the measurement above (≈ 238 s per run with 12 workers) was
+made on 2026-11-17 (commit `5564775`), before commit `8934a12` (2026-11-29, rolling 4-gram
+index in K08). Its folder `results/playfair-20261117-211140/` no longer exists. New
+measurements on the development machine (12 logical CPUs, 12 workers; `results/` is not
+committed): the six result folders of 2026-11-29, made after `8934a12`, give a mean run
+time of 104.6–111.9 s (`timing.mean_run_seconds`; `results/playfair-solve-Q`,
+`playfair-solve-X`, `playfair-solve-Q-20240228`, `playfair-solve-X-20240228`,
+`playfair-exhaustive`, `playfair-exhaustive-20240228`), and the two 60-run folders
+(`playfair-exhaustive`, `playfair-exhaustive-20240228`) took 639.8 s and 625.6 s wall
+(≈ 10.7 and 10.4 min). The benchmark of 2026-11-30 (`python -m src.benchmarks.bench_playfair
+--workers 12`) measured one run at 44.6 s in one process and projects 552 s for 60 runs.
+The decision (60 runs, 20-minute target) is unchanged.
 
 Decision: accepted
 ***

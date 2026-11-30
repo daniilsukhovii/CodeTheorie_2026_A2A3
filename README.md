@@ -11,10 +11,29 @@ Documents: `docs/SPEC.md` (specification), `dev_notes/ASSUMPTIONS.md` (student d
 `docs/LANGUAGE_DATA.md` (the language data), `dev_notes/DECISIONS.md`, `dev_notes/PLAN.md`,
 `AI_USAGE.md` (where AI generated code).
 
-> **Status.** The infrastructure, the tests and the stubs of the 20 student kernels exist.
-> Until the student has written the kernels (functions marked `# STUDENT KERNEL`, list
-> in SPEC.md §1), `encrypt`, `decrypt` and `solve` stop with exit code 5 and name the
-> first missing kernel.
+> **Status (2026-11-30).** All 20 student kernels (functions marked `# STUDENT KERNEL`,
+> list in `docs/SPEC.md` §1) are written by the student. The program works: `encrypt`,
+> `decrypt`, `check` and `solve` run as described below, and Opgave 2 is solved (see
+> "Result of Opgave 2"). Where AI generated code (infrastructure, tests, documentation)
+> is recorded in `AI_USAGE.md`.
+
+## Result of Opgave 2
+
+The result is the folder `results/playfair-solve-Q-20240228/` (`results/` is git-ignored;
+the folder is kept on the development machine). It was produced by
+
+```bash
+python -m src.playfair solve assignment/02-OPGAVE-playfair.txt --seed 20240228 \
+    --filler Q --out results/playfair-solve-Q-20240228
+```
+
+(seed 20240228, default mode, `--filler Q` because Opgave 2 uses Q as its filler,
+DECISIONS S02–S03). Language found: `en`. Verify the folder (re-encryption of
+`plaintext.txt` with `key_found` gives the ciphertext back) with
+
+```bash
+python -m src.playfair check assignment/02-OPGAVE-playfair.txt --result results/playfair-solve-Q-20240228
+```
 
 ## 1. Install (Python 3.14, standard library only)
 
@@ -25,8 +44,10 @@ pip install pytest ruff          # development tools only; the program needs no 
 ```
 
 Nothing has to be installed to run the program: run it from the repository root with
-`python -m src.playfair …`. (Optional: `pip install -e .` adds a `playfair`
-command.)
+`python -m src.playfair …` (normal use). `pip install -e .` is optional; it installs a
+top-level package named `src` (this project's import name) and a `playfair` command, so
+use it only in a dedicated virtual environment, where no other project installs a
+package named `src`.
 
 ## 2. Fetch the language data (once)
 
@@ -64,7 +85,7 @@ python -m src.playfair solve --help                # all options and defaults
 ```
 
 Plaintext input: letters and whitespace only (accents, punctuation and digits are an
-error, ASSUMPTIONS D5). Ciphertext input: J is replaced by I and an odd last letter is
+error, `dev_notes/TRAPCASES.md` D5). Ciphertext input: J is replaced by I and an odd last letter is
 dropped, with a warning (A3).
 
 `--filler LETTER` (`encrypt`, `decrypt`, `solve`; default `X`, the course model): the
@@ -101,7 +122,7 @@ ruff check .
 
 Markers: `kernel` (needs a student kernel), `slow` (runs a search), `data` (needs
 `data/ct2/`, skipped with a hint when it is missing). Kernel tests name the SPEC section
-they check; trap-case tests cite `[S D#]` of ASSUMPTIONS.md. A recommended order for
+they check; trap-case tests cite `[S D#]` of `dev_notes/TRAPCASES.md`. A recommended order for
 writing the kernels is the order K01 → K20 of SPEC.md §1 (`src/kernels.py`).
 
 ## 5. Benchmark
@@ -118,14 +139,19 @@ the Opgave 2 file. Results: table on stdout and `src/benchmarks/results/bench-<t
 
 ## 6. Expected runtime
 
-Reference numbers of the planning prototype (PLAYFAIR_MODEL.md §8; your kernels may be
-faster or slower — run the benchmark): one run of 300 000 iterations ≈ 115 s in one
-process.
+Measured on the development machine (12 logical CPUs, Python 3.14). The `results/`
+folders cited here are git-ignored and therefore not in the repository. The reference of
+the planning prototype (one run ≈ 115 s in one process, PLAYFAIR_MODEL.md §8, SPEC §12.2)
+is no longer representative; run the benchmark (§5) on another machine.
 
-| What | Runs | Wall time with 12 workers |
-|---|---|---|
-| `solve`, best case (solved in round 0) | 6 | ≈ 2–4 min (one round) |
-| `solve`, worst case (never solved, or `--exhaustive` up to the cap) | 60 | ≈ 5 × 238 s ≈ 20 min (measured ≈ 238 s per run with 12 workers; target ≤ 20 min) |
-| `pytest -m "not kernel"` | — | ≈ 20 s |
-| `pytest -m "kernel and not slow"` | — | ≈ 1 min |
-| `pytest -m slow` | 6 × 1–3 runs + one `solve` | ≈ 15–40 min |
+| What | Runs | Wall time | Source |
+|---|---|---|---|
+| one run (300 000 iterations), one process | 1 | ≈ 45 s (44.6 s) | benchmark 2026-11-30, `--workers 12` |
+| one run under full load, 12 workers | 1 | ≈ 105–112 s (mean per folder; single runs 55–122 s) | the six result folders of 2026-11-29 |
+| `solve`, best case (solved in round 0) | 6 | ≈ 110 s (108.5 s, 109.9 s) | `results/playfair-solve-Q/`, `results/playfair-solve-X/` |
+| `solve`, worst case (never solved, or `--exhaustive` up to the cap) | 60 | ≈ 10.5 min (625.6 s, 639.8 s; target ≤ 20 min) | `results/playfair-exhaustive-20240228/`, `results/playfair-exhaustive/` |
+| `pytest -m "not slow"` | — | ≈ 25 s (284 tests) | 2026-11-30 |
+| `pytest -m slow` | 6 synthetic solves + one `solve` (6 languages) | ≈ 6.3 min (378 s; one run per language ≈ 41–46 s, the CLI solve 117 s) | 2026-11-30 |
+
+With 12 workers the speculative execution (SPEC §8.4) runs round 1 alongside round 0, so
+the Opgave 2 result (12 runs, solved in round 1) took 113.8 s.

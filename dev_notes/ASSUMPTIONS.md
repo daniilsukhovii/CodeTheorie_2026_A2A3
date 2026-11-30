@@ -92,9 +92,7 @@ Context: A. Cipher and data
 
 Options: (a) One search per language (6 runs), keep the best.
 
-Analysis: Final language determination = display options, the user will check them themselves.
-
-Decision: (a)
+Decision: (a). Final language determination = display options, the user will check them themselves.
 
 ***
 ## A6 — Language tables versus Playfair text
@@ -148,9 +146,7 @@ Context: B. Attack design (student kernels)
 Options: (a) Linear schedule like the reference point in
 PLAYFAIR_MODEL.md §8.
 
-Analysis: The scoring during the search uses only first 600 letters.
-
-Decision: (a)
+Decision: (a). The scoring during the search uses only first 600 letters.
 
 ***
 ## B4 — Restarts, stopping and "solved"
@@ -164,10 +160,7 @@ Context: B. Attack design (student kernels)
 Options: (c) Run until the average score per 4-gram
 passes a threshold, with a maximum number of (60; originally 80, see DECISIONS S04) runs.
 
-Analysis: A seed is set via a command-line flag
-and applies to the entire program.
-
-Decision: (c)
+Decision: (c). A seed is set via a command-line flag and applies to the entire program.
 
 ***
 ## B5 — Presenting the plaintext (X and J)

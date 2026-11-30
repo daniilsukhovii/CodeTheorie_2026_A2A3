@@ -1,8 +1,11 @@
 """run_rounds: stop rules, determinism, failures, exhaustive mode (SPEC §8.4, §11.12)."""
 
+import os
+
 import pytest
 
-from src.common.orchestration import StopScope, Task, classify, run_rounds
+from src.common.errors import CodetheorieError
+from src.common.orchestration import RunInterrupted, StopScope, Task, classify, run_rounds
 from tests import fakes
 
 GROUPS = ("a", "b", "c")
@@ -90,13 +93,88 @@ def test_failure_without_on_error_propagates() -> None:
                    is_success=fakes.is_success)
 
 
+def _timed_grid(sleeps: dict[int, float], successes: dict[int, bool],
+                rounds: int) -> list[Task[tuple[str, int, bool, float]]]:
+    """A grid over GROUPS where task ``i`` sleeps ``sleeps[i]`` seconds (default 0)."""
+    return [Task(r * len(GROUPS) + j, r, g,
+                 (g, r, successes.get(r * len(GROUPS) + j, False),
+                  sleeps.get(r * len(GROUPS) + j, 0.0)))
+            for r in range(rounds) for j, g in enumerate(GROUPS)]
+
+
 def test_terminated_counts_discarded_speculative_tasks() -> None:
-    tasks = grid({("a", 0): True}, rounds=6, sleep=True)
+    """SPEC §3.9/§8.4: task 2 sleeps 1.5 s and succeeds; the round-1 tasks sleep 30 s.
+    While task 2 runs, a and b of round 0 have failed, so round 1 is still possible and
+    at least one round-1 task is submitted speculatively; when task 2 succeeds it is
+    discarded and terminated."""
+    sleeps = {2: 1.5} | {i: 30.0 for i in range(3, 9)}
+    tasks = _timed_grid(sleeps, {2: True}, rounds=3)
     out = run_rounds(tasks, fakes.outcome_worker, workers=3, is_success=fakes.is_success)
     assert out.stop_round == 0 and len(out.results) == 3
-    assert out.terminated >= 0
-    single = run_rounds(tasks, fakes.outcome_worker, workers=1, is_success=fakes.is_success)
+    assert out.terminated >= 1
+    single = run_rounds(_timed_grid({}, {2: True}, rounds=3), fakes.outcome_worker,
+                        workers=1, is_success=fakes.is_success)
     assert single.terminated == 0
+
+
+def test_on_result_reports_the_run_sequence() -> None:
+    """SPEC §8.6 (AUD-19): ``on_result`` gets the indices of the completed tasks in the
+    run sequence. Task 2 sleeps 1.5 s, so task 3 (round 1) completes while round 0 is
+    open: it is speculative, and then discarded because task 2 succeeds."""
+    seen: list[tuple[int, bool]] = []
+    tasks = _timed_grid({2: 1.5} | {i: 30.0 for i in range(4, 9)}, {2: True}, rounds=3)
+    out = run_rounds(tasks, fakes.outcome_worker, workers=3, is_success=fakes.is_success,
+                     on_result=lambda t, r, seq: seen.append((t.index, t.index in seq)))
+    assert len(out.results) == 3
+    assert (3, False) in seen
+    assert {i for i, in_seq in seen if in_seq} == {0, 1, 2}
+
+
+def test_keyboard_interrupt_inline_keeps_completed_results() -> None:
+    """SPEC §8.4 (AUD-17a): KeyboardInterrupt in run 1 with workers = 1 → RunInterrupted
+    carrying run 0."""
+    def worker(payload: tuple[str, int, bool, float]) -> tuple[str, int, bool]:
+        if payload[0] == "b":
+            raise KeyboardInterrupt
+        return fakes.outcome_worker(payload)
+
+    with pytest.raises(RunInterrupted) as info:
+        run_rounds(grid({}, rounds=2), worker, workers=1, is_success=fakes.is_success)
+    assert info.value.outcome.results == [("a", 0, False)]
+
+
+def _ctrl_c_tasks(action: str) -> list[Task[tuple[str, int, int, str]]]:
+    pid = os.getpid()
+    return [Task(0, 0, "a", ("a", 0, pid, "")), Task(1, 0, "b", ("b", 0, pid, "")),
+            Task(2, 0, "c", ("c", 0, pid, action))]
+
+
+def test_workers_ignore_sigint_and_run_the_initializer() -> None:
+    """SPEC §8.3/§8.4 (AUD-18): pool workers ignore SIGINT; the caller's initializer
+    still runs in every worker."""
+    tasks = [Task(i, 0, "g", i) for i in range(2)]
+    out = run_rounds(tasks, fakes.sigint_report_worker, workers=2,
+                     is_success=lambda r: False, initializer=fakes.set_marker,
+                     initargs=("marked",))
+    assert out.results == [(True, "marked"), (True, "marked")]
+
+
+@pytest.mark.parametrize("action", ["interrupt", "interrupt-die"])
+def test_ctrl_c_with_workers_gives_run_interrupted(action: str) -> None:
+    """SPEC §8.4 (AUD-18): a Ctrl-C (SIGINT to the main process) while a worker runs →
+    RunInterrupted with the completed runs, also when the worker dies afterwards
+    (BrokenProcessPool after the interrupt)."""
+    with pytest.raises(RunInterrupted) as info:
+        run_rounds(_ctrl_c_tasks(action), fakes.ctrl_c_worker, workers=3,
+                   is_success=fakes.is_success)
+    assert info.value.outcome.results == [("a", 0, False), ("b", 0, False)]
+
+
+def test_dead_worker_without_interrupt_is_an_error() -> None:
+    """A worker that dies without a Ctrl-C is still an internal error (exit 10)."""
+    with pytest.raises(CodetheorieError, match="a worker process died"):
+        run_rounds(_ctrl_c_tasks("die"), fakes.ctrl_c_worker, workers=3,
+                   is_success=fakes.is_success)
 
 
 def test_classify_is_monotone_unknown_until_resolved() -> None:

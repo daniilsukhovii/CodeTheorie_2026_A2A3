@@ -1,11 +1,15 @@
 """solve orchestration with FAKE kernels: outputs, defaults, errors, preflight, D15.
 
 SPEC §8, §10.2, §11.11 (D15), §11.12. Language tables are synthetic uniform CT2 files;
-the fakes do not implement Playfair or scoring (tests/fakes.py).
+the fakes do not implement Playfair, scoring or the language choice (tests/fakes.py). The
+language order is the fixed order given to the fake K10 (default
+``fakes.FAKE_LANGUAGE_ORDER`` = en, de, es, fr, it, nl); each test states the order it
+expects.
 """
 
 import csv
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -22,6 +26,7 @@ from src.playfair.solve import (
     alternatives_of,
     plan_runs,
     preflight,
+    progress_line,
     solve,
 )
 from tests import fakes
@@ -70,7 +75,8 @@ def _cfg(cipher_file: Path, data: Path, out: Path, **kw: object) -> SolveConfig:
 @pytest.mark.usefixtures("fake_cli")
 def test_solve_writes_the_four_files(tmp_path: Path, synth_data: Path, cipher_file: Path,
                                      capsys: pytest.CaptureFixture[str]) -> None:
-    """SPEC §10.2; defaults SOLVED_THRESHOLD −11.5 and TIE_MARGIN 0.05 (answer Q01, Q04)."""
+    """SPEC §10.2; defaults SOLVED_THRESHOLD −11.5 and TIE_MARGIN 0.05 (answer Q01, Q04).
+    Language order: the default fake order (en, de, es, fr, it, nl)."""
     out = tmp_path / "out"
     code, stdout, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
                             "--out", str(out), "--seed", "3", "--workers", "1", *FAST)
@@ -86,8 +92,9 @@ def test_solve_writes_the_four_files(tmp_path: Path, synth_data: Path, cipher_fi
     assert meta["parameters"]["max_runs"] == 60 and meta["parameters"]["exhaustive"] is False
     assert meta["seed"] == 3 and meta["solved"] is True and meta["language"] == "en"
     assert meta["keyword"]["verdict"] in {"keyword", "possible", "none"}
-    assert next(x["language"] for x in meta["languages"]) == "en"
-    assert len(meta["languages"]) == 6  # [S D14]: every language has a run
+    # [S D14]: every language has a run; key.json follows the order of the fake K10
+    assert [x["language"] for x in meta["languages"]] == list(fakes.FAKE_LANGUAGE_ORDER)
+    assert {x["status"] for x in meta["languages"]} == {"done"}
     assert meta["runs"]["stop_round"] == 0 and meta["runs"]["completed"] == 6
     rows = list(csv.reader((out / "runs.csv").open()))
     assert tuple(rows[0]) == RUNS_HEADER and len(rows) == 7
@@ -217,13 +224,27 @@ def test_solve_independent_of_workers(tmp_path: Path, synth_data: Path, cipher_f
 
 def test_exhaustive_stops_solved_language(tmp_path: Path, synth_data: Path,
                                           cipher_file: Path) -> None:
-    """Answer Q03: en (scores ≈ −9.3) is solved at once; de (≈ −9.8) never at −9.5."""
+    """Answer Q03: en (scores ≈ −9.3) is solved at once; de (≈ −9.8) never at −9.5.
+    Language order: the default fake order (en before de); it does not affect the runs."""
     cfg = _cfg(cipher_file, synth_data, tmp_path, threshold=-9.5, max_runs=9, exhaustive=True)
     res = solve(cfg, fakes.fake_kernels(), run_preflight=None)
     en = [r for r in res.runs if r.language == "en"]
     de = [r for r in res.runs if r.language == "de"]
     assert len(en) == 1 and en[0].solved and len(de) == 8
     assert len(res.runs) == 9 and res.stop_round is None
+
+
+def test_language_order_comes_from_k10(tmp_path: Path, synth_data: Path,
+                                       cipher_file: Path) -> None:
+    """SPEC §8.6: the language order and the best language are the ones K10 returns, not
+    a sort by score. The fake K10 is given the order (de, en) although en scores higher
+    (en ≈ −9.3, de ≈ −9.8)."""
+    cfg = _cfg(cipher_file, synth_data, tmp_path, max_runs=2)
+    res = solve(cfg, fakes.fake_kernels(language_order=("de", "en")), run_preflight=None)
+    assert [s.language for s in res.languages] == ["de", "en"]
+    assert res.best.language == "de"
+    assert res.languages[1].best is not None
+    assert res.languages[1].best.full_avg > res.best.full_avg
 
 
 # ------------------------------------------------------------------------------- D15
@@ -245,7 +266,7 @@ def test_alternatives_rule() -> None:
 
 def test_d15_solve_lists_alternatives(tmp_path: Path, synth_data: Path, cipher_file: Path) -> None:
     """[S D15] — runs ending in 3 non-equivalent keys within the margin: alternatives
-    listed alphabetically (fake kernels, SPEC §11.11)."""
+    listed alphabetically (fake kernels, SPEC §11.11). Language order: en only."""
     cfg = _cfg(cipher_file, synth_data, tmp_path, languages=("en",), max_runs=12)
     res = solve(cfg, fakes.fake_kernels(), run_preflight=None)
     keys = [r.key_canonical for r in res.alternatives]
@@ -294,3 +315,123 @@ def test_filler_validated_in_config(tmp_path: Path, synth_data: Path,
         with pytest.raises(UsageError, match="--filler must be one letter A-Z except J"):
             solve(_cfg(cipher_file, synth_data, tmp_path / "o", filler=bad),
                   fakes.fake_kernels(), run_preflight=None)
+
+
+# ------------------------------------------------------------ change 05 (audit fixes)
+
+@pytest.mark.usefixtures("fake_cli")
+def test_empty_schedule_is_exit_2(tmp_path: Path, synth_data: Path, cipher_file: Path,
+                                  capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC §8.1 step 3 (AUD-12): round(t0 / t_step) < 1 would give 0 temperature steps."""
+    code, _, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
+                       "--out", str(tmp_path / "o"), "--seed", "1", "--t0", "0.2",
+                       "--t-step", "0.46")
+    assert code == 2
+    assert "--t0 0.2" in err and "--t-step 0.46" in err
+
+
+def test_failed_language_is_listed_after_ranked(tmp_path: Path, synth_data: Path,
+                                                cipher_file: Path) -> None:
+    """SPEC §8.6, §10.2.1, §10.2.5, [S D14] (AUD-21): a language whose runs all failed is
+    shown as failed, after the ranked languages, and is not passed to K10. Fake order:
+    (en, nl) — de is not in it, so the fake K10 would raise if de were passed to it."""
+    from src.playfair.output import format_summary, key_json
+
+    cfg = _cfg(cipher_file, synth_data, tmp_path, languages=("de", "nl", "en"), max_runs=3,
+               threshold=-1.0)
+    kernels = replace(fakes.fake_kernels(language_order=("en", "nl")),
+                      search_one=fakes.failing_search_one)
+    res = solve(cfg, kernels, run_preflight=None)
+    assert [(s.language, s.failed) for s in res.languages] == [
+        ("en", False), ("nl", False), ("de", True)]
+    meta = key_json(res)
+    assert meta["languages"][2] == {"language": "de", "runs": 1, "solved_runs": 0,
+                                    "best_avg": None, "best_key_canonical": None,
+                                    "preview": None, "status": "failed"}
+    lines = format_summary(res).splitlines()
+    assert any(line.startswith("de    failed") and line.endswith("(all runs failed)")
+               for line in lines)
+
+
+@pytest.mark.usefixtures("fake_cli")
+def test_out_dir_created_by_failed_solve_is_removed(tmp_path: Path, synth_data: Path,
+                                                   capsys: pytest.CaptureFixture[str]) -> None:
+    """AUD-22: --out DIR created by this call is removed again after an early error; an
+    --out DIR that existed before the call is kept."""
+    short = tmp_path / "short.txt"
+    short.write_text("AB" * 10)
+    new = tmp_path / "new"
+    code, _, _ = run(capsys, "solve", str(short), "--data-dir", str(synth_data),
+                     "--out", str(new), "--seed", "1")
+    assert code == 3 and not new.exists()
+    old = tmp_path / "old"
+    old.mkdir()
+    code, _, _ = run(capsys, "solve", str(short), "--data-dir", str(synth_data),
+                     "--out", str(old), "--seed", "1")
+    assert code == 3 and old.is_dir()
+
+
+def test_interrupted_solve_writes_outputs(tmp_path: Path, synth_data: Path, cipher_file: Path,
+                                          monkeypatch: pytest.MonkeyPatch,
+                                          capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC §8.4 (AUD-17a): Ctrl-C during the second run (workers = 1) → the four files
+    with the completed run and "interrupted": true, exit 130."""
+    kernels = replace(fakes.fake_kernels(), search_one=fakes.interrupting_search_one)
+    monkeypatch.setattr(cli, "KERNEL_FACTORY", lambda: kernels)
+    monkeypatch.setattr(cli, "PREFLIGHT", None)
+    out = tmp_path / "out"
+    code, stdout, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
+                            "--out", str(out), "--seed", "1", "--workers", "1",
+                            "--languages", "en,de", *FAST)
+    assert code == 130
+    assert "interrupted; writing the results of the completed runs" in err
+    meta = json.loads((out / "key.json").read_text())
+    assert meta["interrupted"] is True and meta["runs"]["completed"] == 1
+    assert meta["language"] == "en"
+    assert len(list(csv.reader((out / "runs.csv").open()))) == 2
+    assert (out / "plaintext.txt").is_file() and (out / "plaintext_clean.txt").is_file()
+    assert "(interrupted)" in stdout
+
+
+@pytest.mark.usefixtures("fake_cli")
+def test_check_result_of_a_fake_solve(tmp_path: Path, synth_data: Path, cipher_file: Path,
+                                      capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC §10.1 `check --result DIR` (AUD-17b) on the directory of a fake solve: OK;
+    a changed plaintext.txt gives MISMATCH (fake encryption, not Playfair)."""
+    out = tmp_path / "out"
+    assert run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
+               "--out", str(out), "--seed", "1", "--workers", "1", *FAST)[0] == 0
+    code, stdout, _ = run(capsys, "check", str(cipher_file), "--result", str(out))
+    assert code == 0 and stdout.endswith("re-encryption: OK\n")
+    plain = out / "plaintext.txt"
+    text = plain.read_text().strip()
+    plain.write_text(text[:-2] + ("CD" if text[-2:] != "CD" else "EF") + "\n")
+    code, stdout, _ = run(capsys, "check", str(cipher_file), "--result", str(out))
+    assert code == 1 and "re-encryption: MISMATCH at digraph" in stdout
+
+
+@pytest.mark.usefixtures("fake_cli")
+def test_verbose_prints_step_lines(tmp_path: Path, synth_data: Path, cipher_file: Path,
+                                   capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC §8.6 (AUD-17c): -v with workers = 1 prints the per-step lines (the fake K19
+    reports one fixed step); without -v there are none."""
+    args = ["solve", str(cipher_file), "--data-dir", str(synth_data), "--seed", "1",
+            "--workers", "1", "--languages", "en", "--max-runs", "1", *FAST]
+    code, _, err = run(capsys, *args, "--out", str(tmp_path / "a"), "-v")
+    assert code == 0 and "step 1/1  T 0.46  current -1.0  best -1.0" in err
+    code, _, err = run(capsys, *args, "--out", str(tmp_path / "b"))
+    assert code == 0 and "step 1/1" not in err
+
+
+def test_progress_line_labels_speculative_runs() -> None:
+    """SPEC §8.6 (AUD-19): a completion outside the run sequence is labelled speculative
+    and has no run number; run number and "best so far" count only sequence runs."""
+    r0, r1, r4 = _run(0, "A" * 25, -9.5), _run(1, "B" * 25, -9.4, "de"), _run(4, "C" * 25, -9.0)
+    completed = {0: r0, 1: r1, 4: r4}
+    line = progress_line(r4, completed, frozenset({0, 1}), 60, 3.0)
+    assert line.startswith("[speculative · round 0] en restart 4")
+    assert "best so far: de -9.400" in line  # run 4 (−9.0) is not in the sequence
+    line = progress_line(r1, completed, frozenset({0, 1}), 60, 3.0)
+    assert line.startswith("[run 2/60 · round 0] de restart 1")
+    line = progress_line(r4, completed, frozenset({0, 1, 4}), 60, 3.0)
+    assert line.startswith("[run 3/60 · round 0]") and "best so far: en -9.000" in line

@@ -178,9 +178,9 @@ Who: Daniil Sukhovii
 Context: equivalent square decrypts
 
 In/Precondition: Decrypt `MTTBBNESWHTLMPTCUSGNBRPSOX` with the `PALMERSTON` square shifted one row
-down (an equivalent square). → `L
+down (an equivalent square).
 
-Out/Postcondition: RDGRANVILXLESDINNERPARTY`
+Out/Postcondition: `LORDGRANVILXLESDINNERPARTY`
 
 ***
 ## D14 — `solve` shows all six languages

@@ -142,6 +142,8 @@ def cmd_solve(args: argparse.Namespace) -> int:
     progress = Progress(quiet=args.quiet, verbose=args.verbose)
     filler = normalise_filler(args.filler)
     seed, generated = resolve_master_seed(args.seed)
+    # created by this call: the timestamped default, or an --out DIR that did not exist
+    created = args.out is None or not args.out.exists()
     out_dir = prepare_out_dir(args.out, prefix="playfair", force=args.force)
     cfg = SolveConfig(
         ciphertext_path=args.ciphertext_file, languages=tuple(args.languages),
@@ -156,8 +158,10 @@ def cmd_solve(args: argparse.Namespace) -> int:
     try:
         result = solve(cfg, _kernels(), progress, run_preflight=PREFLIGHT)
     except BaseException:
-        if args.out is None and out_dir.is_dir() and not any(out_dir.iterdir()):
-            out_dir.rmdir()  # do not leave an empty timestamped directory behind
+        # do not leave an empty directory behind that this call created (change 05); a
+        # directory that existed before the call is never removed
+        if created and out_dir.is_dir() and not any(out_dir.iterdir()):
+            out_dir.rmdir()
         raise
     write_solve_outputs(result)
     print(format_summary(result))
@@ -199,8 +203,9 @@ def cmd_check(args: argparse.Namespace) -> int:
     try:
         produced = kernels.encrypt_prepared(square, prepared)
     except ValueError as exc:
+        reason = f": {exc}" if str(exc) else ""  # K06 may raise without a message
         raise VerificationFailed(f"re-encryption: MISMATCH (plaintext is not a prepared "
-                                 f"plaintext: {exc})") from None
+                                 f"plaintext{reason})") from None
     mismatch = first_mismatch(produced, ciphertext.text)
     if mismatch is None:
         print("re-encryption: OK")

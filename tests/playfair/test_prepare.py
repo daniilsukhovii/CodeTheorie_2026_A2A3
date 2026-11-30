@@ -27,7 +27,7 @@ def test_golden_preparation(plain: str, prepared: str) -> None:
     ("", "", "D6"),
 ])
 def test_trap_preparation(plain: str, prepared: str, case: str) -> None:
-    """[S D1] [S D2] [S D3] [S D4] [S D6] — expected values derived from ASSUMPTIONS D;
+    """[S D1] [S D2] [S D3] [S D4] [S D6] — expected values derived from TRAPCASES D;
     SPEC §5.3, §11.2."""
     assert prepare_plaintext(plain) == prepared, case
 

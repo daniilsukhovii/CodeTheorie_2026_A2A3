@@ -194,7 +194,7 @@ def test_real_masses(data_dir: Path, lang: str) -> None:
     four = read_ct2(ct2_path(data_dir, lang, 4))
     total = math.fsum(map(math.exp, four.values))
     assert 0.9995 <= total <= 1.0035
-    # documented as "between -18.5 and -23.2", rounded to 1 decimal (user decision)
+    # documented as "between -18.5 and -23.2", rounded to 1 decimal (DECISIONS D13)
     assert -23.25 <= min(four.values) <= -18.45
 
 

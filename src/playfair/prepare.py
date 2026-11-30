@@ -69,20 +69,11 @@ def prepare_plaintext(letters: str, filler: str = "X") -> str:
           inserted (p above) changes per pair, F does not.
         - Build a list and join once; string concatenation in a loop is quadratic.
 
-    What changed (02b)
-        New parameter `filler` (default "X"). In the current body, the line that sets the
-        inserted letter uses the literals 'Q' (when a is 'X') and 'X' (otherwise): replace
-        the comparison literal 'X' by F, the 'Q' by the alternative filler G (Q if F = X,
-        else X; compute it once before the loop) and the other 'X' by F. That line assigns
-        to the name `filler`, which now shadows the parameter: give the inserted letter
-        another name and use that name in the two `out.append(...)` calls of the padding
-        and doubled-letter branches. With F = X the results are unchanged.
-
     Complexity: O(len(letters)).
     References: SPEC.md §4.2, §5.3 (change 02b), §11.2, §11.11 (D1-D4, D6);
     docs/PLAYFAIR_MODEL.md §3, §6; course notes [N] ch. 1, Example 1.3, pp. 19-21 ("dubbele
     letters wel scheiden"); slides [L] les 1, slide 18 ("Bij oneven aantal letters: extra X
-    achteraan"); ASSUMPTIONS.md A2, D1-D4, D6; DECISIONS.md S01-S03.
+    achteraan"); ASSUMPTIONS.md A2; TRAPCASES.md D1-D4, D6; DECISIONS.md S01-S03.
     """
 
     alternative = 'X'
@@ -160,12 +151,6 @@ def clean_plaintext(prepared: str, filler: str = "X") -> str:
           K03 created (a, F) + (a, …).
         - Rule 2 is applied once, after rule 1.
         - Compare with the parameter F only; G needs no code here (it is never removed).
-
-    What changed (02b)
-        New parameter `filler` (default "X"). In the current body, replace the literal 'X'
-        in the rule-1 test (b equal to 'X') and the literal 'X' in the rule-2 test (last
-        letter equal to 'X') by the parameter `filler`. Nothing else changes; with F = X
-        the results are unchanged.
 
     Complexity: O(len(prepared)).
     References: SPEC.md §4.2, §5.10 (change 02b), §10.2.3; ASSUMPTIONS.md B5;

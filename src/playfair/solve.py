@@ -104,7 +104,11 @@ class LanguageSummary:
     language: str
     runs: int
     solved_runs: int
-    best: RunResult
+    best: RunResult | None  # None: every run of this language failed (change 05)
+
+    @property
+    def failed(self) -> bool:
+        return self.best is None
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,7 +119,7 @@ class SolveResult:
     runs: list[RunResult]
     stop_round: int | None
     terminated: int
-    languages: list[LanguageSummary]  # ordered by choose_language (K10)
+    languages: list[LanguageSummary]  # K10 order; then failed languages (config order)
     best: RunResult
     alternatives: list[RunResult]
     keyword: KeywordGuess
@@ -156,6 +160,9 @@ def validate_params(cfg: SolveConfig) -> None:
         raise UsageError(f"--score-letters must be an even number >= 2, got {p.score_letters}")
     if not (p.t0 > 0 and p.t_step > 0 and math.isfinite(p.t0) and math.isfinite(p.t_step)):
         raise UsageError("--t0 and --t-step must be positive")
+    if round(p.t0 / p.t_step) < 1:
+        raise UsageError(f"--t0 {p.t0} and --t-step {p.t_step} give round(t0 / t_step) = "
+                         f"{round(p.t0 / p.t_step)} temperature steps; at least 1 is needed")
     if p.iterations_per_step < 1:
         raise UsageError("--iterations-per-step must be >= 1")
     if not math.isfinite(cfg.threshold):
@@ -305,15 +312,21 @@ def best_of(runs: list[RunResult]) -> RunResult:
 
 def summarise_languages(runs: list[RunResult], languages: tuple[str, ...],
                         kernels: PlayfairKernels) -> list[LanguageSummary]:
+    """Languages with a completed run in K10 order, then the languages whose runs all
+    failed, in configuration order (no score, not passed to K10; SPEC §8.6, change 05)."""
     summaries: dict[str, LanguageSummary] = {}
+    failed: list[LanguageSummary] = []
     for lang in languages:
         own = [r for r in runs if r.language == lang]
         done = [r for r in own if r.status == "done"]
         if done:
             summaries[lang] = LanguageSummary(lang, len(own), sum(r.solved for r in done),
                                               best_of(done))
-    order = kernels.choose_language({lang: s.best.full_avg for lang, s in summaries.items()})
-    return [summaries[lang] for lang in order]
+        elif own:
+            failed.append(LanguageSummary(lang, len(own), 0, None))
+    order = kernels.choose_language({lang: s.best.full_avg for lang, s in summaries.items()
+                                     if s.best is not None})
+    return [summaries[lang] for lang in order] + failed
 
 
 def alternatives_of(runs: list[RunResult], best: RunResult, margin: float) -> list[RunResult]:
@@ -332,14 +345,28 @@ def alternatives_of(runs: list[RunResult], best: RunResult, margin: float) -> li
 
 
 def format_run_line(r: RunResult, done: int, planned: int, best: RunResult | None,
-                    elapsed: float) -> str:
+                    elapsed: float, *, speculative: bool = False) -> str:
+    """Progress line of SPEC §8.6. ``done`` counts the completed runs of the run sequence;
+    a speculative completion (not, or not yet, in the sequence) is labelled as such and
+    does not get a run number (change 05)."""
+    head = (f"[speculative · round {r.round}]" if speculative
+            else f"[run {done}/{planned} · round {r.round}]")
     if r.status != "done":
-        return (f"[run {done}/{planned} · round {r.round}] {r.language} restart {r.restart}  "
-                f"FAILED: {r.error}")
+        return f"{head} {r.language} restart {r.restart}  FAILED: {r.error}"
     best_part = f"best so far: {best.language} {best.full_avg:.3f}; " if best else ""
-    return (f"[run {done}/{planned} · round {r.round}] {r.language} restart {r.restart}  "
+    return (f"{head} {r.language} restart {r.restart}  "
             f"avg {r.full_avg:.3f}  {'solved' if r.solved else 'not solved'}  "
             f"{r.seconds:.1f} s  ({best_part}elapsed {elapsed:.0f} s)")
+
+
+def progress_line(r: RunResult, completed: Mapping[int, RunResult], sequence: frozenset[int],
+                  planned: int, elapsed: float) -> str:
+    """The progress line for the completion of ``r``: run number and "best so far" count
+    only the completed runs whose index is in ``sequence`` (SPEC §8.6, change 05)."""
+    in_sequence = [completed[i] for i in sorted(sequence) if i in completed]
+    done = [x for x in in_sequence if x.status == "done"]
+    return format_run_line(r, len(in_sequence), planned, best_of(done) if done else None,
+                           elapsed, speculative=r.index not in sequence)
 
 
 # ---------------------------------------------------------------------------- solve
@@ -385,14 +412,11 @@ def solve(cfg: SolveConfig, kernels: PlayfairKernels | None = None,
 
     worker = functools.partial(run_payload, kernels=kernels, threshold=cfg.threshold,
                                on_step=on_step)
-    completed: list[RunResult] = []
+    completed: dict[int, RunResult] = {}
 
-    def on_result(task: Task[RunPayload], r: RunResult) -> None:
-        completed.append(r)
-        done = [x for x in completed if x.status == "done"]
-        best = best_of(done) if done else None
-        progress.run_done(format_run_line(r, len(completed), cfg.max_runs, best,
-                                          watch.elapsed()))
+    def on_result(task: Task[RunPayload], r: RunResult, sequence: frozenset[int]) -> None:
+        completed[r.index] = r
+        progress.run_done(progress_line(r, completed, sequence, cfg.max_runs, watch.elapsed()))
         if r.status != "done":
             progress.warn(f"run {r.index} ({r.language} restart {r.restart}) failed: {r.error}")
 
@@ -418,7 +442,7 @@ def solve(cfg: SolveConfig, kernels: PlayfairKernels | None = None,
         raise CodetheorieError(f"no run completed successfully; first error: {first}")
 
     languages = summarise_languages(runs, cfg.languages, kernels)
-    best = languages[0].best
+    best = next(s.best for s in languages if s.best is not None)
     alternatives = alternatives_of(runs, best, cfg.tie_margin)
     best_square = square_of(best.key, kernels)
     try:
@@ -445,5 +469,5 @@ def solve(cfg: SolveConfig, kernels: PlayfairKernels | None = None,
 
 
 __all__ = ["LanguageSummary", "RunPayload", "RunResult", "SolveConfig", "SolveResult",
-           "alternatives_of", "best_of", "plan_runs", "preflight", "run_one",
-           "solve"]
+           "alternatives_of", "best_of", "plan_runs", "preflight", "progress_line", "run_one",
+           "solve", "summarise_languages"]

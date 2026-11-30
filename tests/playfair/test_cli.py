@@ -1,6 +1,6 @@
-"""CLI: trap cases of ASSUMPTIONS.md D (SPEC §11.11) and CLI infrastructure (§9, §10, §11.12).
+"""CLI: trap cases of dev_notes/TRAPCASES.md (SPEC §11.11) and CLI infrastructure (§9, §10, §11.12).
 
-Kernel tests cite [S D#]: their expected values come from ASSUMPTIONS.md D and are
+Kernel tests cite [S D#]: their expected values come from dev_notes/TRAPCASES.md and are
 verified by the student (answer Q18).
 """
 
@@ -192,6 +192,24 @@ def test_check_reencryption_with_fakes(tmp_path: Path, monkeypatch: pytest.Monke
     code, out, _ = run(capsys, "check", str(ct), "--key", "PALMERSTON", "--plaintext", str(bad))
     assert code == 1 and out.endswith("re-encryption: MISMATCH at digraph 3\n")
     assert run(capsys, "check", str(ct), "--key", "PALMERSTON")[0] == 2
+
+
+def test_check_rejected_plaintext_message(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                          capsys: pytest.CaptureFixture[str]) -> None:
+    """AUD-15: a ValueError without message from encrypt_prepared gives no empty ": "."""
+    from dataclasses import replace
+
+    kernels = replace(fakes.fake_kernels(), encrypt_prepared=fakes.messageless_value_error)
+    monkeypatch.setattr(cli, "KERNEL_FACTORY", lambda: kernels)
+    ct = tmp_path / "c.txt"
+    ct.write_text("ABCDEF\n")
+    plain = tmp_path / "p.txt"
+    plain.write_text("ABCDE\n")
+    code, _, err = run(capsys, "check", str(ct), "--key", "PALMERSTONBCDFGHIKQUVWXYZ",
+                       "--plaintext", str(plain))
+    assert code == 1
+    assert err == ("Error: re-encryption: MISMATCH (plaintext is not a prepared "
+                   "plaintext)\n")
 
 
 # ------------------------------------------------------------- --filler (change 02b)

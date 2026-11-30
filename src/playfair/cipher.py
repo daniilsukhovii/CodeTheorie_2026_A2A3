@@ -234,7 +234,7 @@ def decrypt_text(square: Square, ciphertext: str, variant: Variant = Variant.COU
 
     Complexity: O(len(ciphertext)).
     References: SPEC.md §4.3, §5.5, §8.5, §12.2; docs/PLAYFAIR_MODEL.md §5, §6; [N] p. 20;
-    ASSUMPTIONS.md D13.
+    dev_notes/TRAPCASES.md D13.
     """
 
     out = []

@@ -6,7 +6,7 @@ from pathlib import Path
 from src import __version__
 from src.common.results import write_csv, write_json
 from src.playfair.config import FILLER, NGRAM_N
-from src.playfair.solve import RunResult, SolveResult
+from src.playfair.solve import LanguageSummary, RunResult, SolveResult
 from src.playfair.square import format_square
 
 SCHEMA = "codetheorie.playfair.solve/1"
@@ -60,9 +60,7 @@ def key_json(result: SolveResult) -> dict[str, object]:
                   "full_ngrams": best.full_ngrams, "search_score": best.search_score,
                   "unit": "natural log, CT2 4-grams projected to A-Z"},
         "reencrypt_ok": result.reencrypt_ok,
-        "languages": [{"language": s.language, "runs": s.runs, "solved_runs": s.solved_runs,
-                       "best_avg": s.best.full_avg, "best_key_canonical": s.best.key_canonical,
-                       "preview": s.best.plaintext[:60]} for s in result.languages],
+        "languages": [_language_entry(s) for s in result.languages],
         "alternatives": [{"key_canonical": r.key_canonical, "language": r.language,
                           "full_avg": r.full_avg, "run": r.index}
                          for r in result.alternatives],
@@ -76,6 +74,17 @@ def key_json(result: SolveResult) -> dict[str, object]:
                         "program": f"codetheorie {__version__}"},
         "interrupted": result.interrupted,
     }
+
+
+def _language_entry(s: LanguageSummary) -> dict[str, object]:
+    """One entry of key.json ``languages``; a language whose runs all failed has
+    ``status`` "failed" and no score (SPEC §10.2.1, change 05)."""
+    if s.best is None:
+        return {"language": s.language, "runs": s.runs, "solved_runs": 0, "best_avg": None,
+                "best_key_canonical": None, "preview": None, "status": "failed"}
+    return {"language": s.language, "runs": s.runs, "solved_runs": s.solved_runs,
+            "best_avg": s.best.full_avg, "best_key_canonical": s.best.key_canonical,
+            "preview": s.best.plaintext[:60], "status": "done"}
 
 
 def run_row(r: RunResult, best: RunResult) -> list[object]:
@@ -126,6 +135,10 @@ def format_summary(result: SolveResult) -> str:
         f"{'lang':<6}{'best avg/4gram':<16}{'runs':<6}{'solved':<8}plaintext (first 60 letters)",
     ]
     for s in result.languages:
+        if s.best is None:
+            lines.append(f"{s.language:<6}{'failed':<16}{s.runs:<6}{s.solved_runs:<8}"
+                         "(all runs failed)")
+            continue
         lines.append(f"{s.language:<6}{s.best.full_avg:<16.3f}{s.runs:<6}{s.solved_runs:<8}"
                      f"{s.best.plaintext[:60]}")
     status = "SOLVED" if best.solved else "NOT SOLVED"

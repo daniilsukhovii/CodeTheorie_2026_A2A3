@@ -79,7 +79,7 @@ def square_from_keyword(keyword: str) -> str:
     Complexity: O(len(keyword) + 25).
     References: SPEC.md §4.1, §5.2, §9.3, §11.1; docs/PLAYFAIR_MODEL.md §2; course notes [N]
     ch. 1, Example 1.3 "Playfair", pp. 19-21; slides [L] les 1, slides 15-18;
-    ASSUMPTIONS.md D11, D12.
+    dev_notes/TRAPCASES.md D11, D12.
     """
     used = set()
     key = []

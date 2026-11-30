@@ -108,7 +108,7 @@ def test_recognise_keyword_for_every_shift() -> None:
 
 
 def test_keyword_verdicts() -> None:
-    """SPEC §5.8, answer Q05: tail ≥ 8 keyword, 6–7 possible, ≤ 5 none (infra)."""
+    """SPEC §5.8, answer Q05, DECISIONS D14: tail ≥ 8 keyword, 6–7 possible, ≤ 5 none (infra)."""
     assert [keyword_verdict(t) for t in (5, 6, 7, 8, 25)] == ["none", "possible", "possible",
                                                              "keyword", "keyword"]
 
