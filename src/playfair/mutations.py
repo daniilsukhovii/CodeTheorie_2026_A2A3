@@ -161,7 +161,7 @@ def mutate_key(key: str, rng: random.Random) -> str:
     References: SPEC.md §4.4, §7.5, §11.9; ASSUMPTIONS.md B2; docs/PLAYFAIR_MODEL.md §8.
     """
 
-    p_letters, p_rows, p_columns = MUTATION_PROBABILITIES
+    p_letters, p_rows, _p_columns = MUTATION_PROBABILITIES
     u = rng.random()
     if u < p_letters:
         i, j = rng.sample(range(25), 2)

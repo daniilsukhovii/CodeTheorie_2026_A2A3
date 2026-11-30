@@ -5,7 +5,6 @@ can reuse it with other keys [S C4]. Convention: HIGHER score = BETTER.
 """
 import math
 import random
-from cmath import exp
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -122,8 +121,8 @@ def linear_schedule(t0: float, t_step: float, iterations_per_step: int) -> list[
     k = round(t0/t_step)
 
     result = []
-    for k in range(k):
-        result.append((t0-k*t_step, iterations_per_step))
+    for i in range(k):
+        result.append((t0-i*t_step, iterations_per_step))
     return result
 
 

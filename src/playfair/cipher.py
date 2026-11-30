@@ -5,7 +5,7 @@ All row/column arithmetic is modulo 5 with a NON-NEGATIVE result.
 
 from enum import StrEnum
 
-from src.common.alphabet import AZ, from_indices
+from src.common.alphabet import AZ
 from src.common.text import strip_and_upper
 from src.playfair.config import FILLER
 from src.playfair.prepare import prepare_plaintext

@@ -8,7 +8,7 @@ import random
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from src.common.alphabet import PLAYFAIR25, AZ
+from src.common.alphabet import PLAYFAIR25
 from src.common.errors import InputError
 from src.playfair.config import KEYWORD_MIN_TAIL, KEYWORD_POSSIBLE_TAIL
 

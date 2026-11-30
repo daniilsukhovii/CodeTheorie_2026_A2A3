@@ -7,7 +7,6 @@ natural-log probability of every A-Z n-gram (projected and renormalised, SPEC §
 
 from collections.abc import Mapping
 
-from src.common.alphabet import AZ
 from src.common.langdata import NGramTable, ngram_index
 
 __all__ = ["average_ngram_score", "choose_language", "ngram_index", "ngram_score",

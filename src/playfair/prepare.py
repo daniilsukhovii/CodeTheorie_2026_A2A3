@@ -97,10 +97,7 @@ def prepare_plaintext(letters: str, filler: str = "X") -> str:
         inserted = alternative if a == filler else filler
         out.append(a)
 
-        if i + 1 == len(s):
-            out.append(inserted)
-            i += 1
-        elif s[i + 1] == a:
+        if i + 1 == len(s) or s[i + 1] == a:
             out.append(inserted)
             i += 1
         else:
