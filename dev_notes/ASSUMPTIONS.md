@@ -255,6 +255,420 @@ Moved to `dev_notes/TRAPCASES.md` on 2026-11-29 (WDD-A1 template); the IDs D1–
 and the references `[S D#]` are unchanged.
 
 ***
+## Opgave 3 (ADFGVX) — how to fill in these entries
+
+Written as a template on 2026-11-30 (planning, Claude). The student fills in "Date", "Who"
+and "Decision" (an option index, or an own variant described under "Analysis") and may add
+"Analysis". The IDs start with X (XA = cipher and data, XB = attack design, XC = engineering,
+XD = trap cases in `dev_notes/TRAPCASES.md`) and are cited as `[S XB3]`. "(lowest effort)"
+marks the option that needs the least own code; "(prototype)" marks what was measured in
+`docs/ADFGVX_MODEL.md §8`. The teacher will not be asked further questions: where the sources
+are silent, the choice here is final.
+
+***
+## XA1 — Cipher model
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. `docs/ADFGVX_MODEL.md §2–§5` fixes the course model: digram =
+row label then column label; one columnar transposition, rows filled from the left, empty
+cells at the bottom right, columns read by position number, equal keyword letters numbered
+from left to right.
+
+Options: (a) The course model only (lowest effort). Writing the digram as column-then-row
+needs no separate variant: it is the same as the transposed square, which the attack finds
+anyway.
+(b) The course model, plus variants (for example empty cells at the bottom left, or columns
+read in reverse order), tried only if (a) does not give a readable text.
+
+Decision: (a)
+
+***
+## XA2 — Plaintext for our own encryption
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. Needed for `encrypt`, tests and synthetic messages. The square
+contains A–Z and 0–9; the Playfair rule [S D5] rejected accents, punctuation and digits.
+
+Options: (a) Letters and digits are allowed; whitespace is removed; lower case a–z becomes
+upper case; anything else (accents, punctuation) is an error, as in [S D5] (lowest effort:
+reuses `src/common/text.py`).
+(b) As (a), but punctuation is removed silently.
+(c) Letters only; digits are an error.
+
+Decision: (b), punctuation is removed silently.
+
+***
+## XA3 — Ciphertext format
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. The Opgave 3 file is Morse code (`docs/ADFGVX_MODEL.md §7`);
+the course examples and our tests use the letters ADFGVX.
+
+Options: (a) Detect the format automatically: an input that consists only of `.`, `-`, `/`
+and whitespace is Morse; otherwise it must be ADFGVX letters (lowest effort for the user).
+(b) Letters by default; Morse only with an explicit option (for example `--morse`).
+(c) Letters only; a separate command converts Morse to letters.
+
+Decision: (a)
+
+***
+## XA4 — Validating the ciphertext
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. Compare [S A3] (Playfair: normalise and repair, then warn).
+Possible defects: whitespace, lower case, an empty Morse token (`//`, or the `/` at the end
+of the Opgave 3 file), an unknown Morse code, a letter other than ADFGVX, an odd number of
+letters.
+
+Options: (a) Strict: everything except whitespace and the single `/` at the end is an
+error, with the position of the first defect.
+(b) Normalise the harmless things (whitespace, case, empty tokens) silently or with a
+warning; an unknown code, a foreign letter or an odd length is an error (lowest effort).
+(c) As (b), but an odd length is repaired by dropping the last letter, with a warning.
+
+Decision: (b) with a warning; an unknown code, a foreign letter or an odd length is an error.
+
+***
+## XA5 — Form of the transposition key
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. [N] gives the key as a keyword (`DEUTSCH`, `OSYMANDIAS`); the
+attack finds only the column order (positions), never the keyword
+(`docs/ADFGVX_MODEL.md §3`).
+
+Options: (a) Input: a keyword of 1–10 letters A–Z (positions as in §3). Output of `solve`: the
+positions, for example `2 3 7 6 5 1 4` (lowest effort).
+(b) Input: a keyword or a list of positions. Output: the positions, plus one keyword with the
+same order made of the letters A, B, C, … (for example `BCGFEAD` for `2 3 7 6 5 1 4`), so
+that the found key can be given back to `decrypt`.
+(c) As (b), and lower-case keywords are accepted.
+
+Decision: (b)
+
+***
+## XA6 — Form of the square
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. A square is a string of the 36 symbols, row by row
+(`docs/ADFGVX_MODEL.md §2`). Compare [S D12] (Playfair: repair an incomplete square).
+
+Options: (a) Exactly 36 different symbols A–Z, 0–9 (case-insensitive); anything else is an
+error (lowest effort).
+(b) Repair as in [S D12]: keep the first occurrence of a repeated symbol, append the missing
+symbols in the order A–Z then 0–9, and warn.
+
+Decision: (b)
+
+***
+## XA7 — Language of the plaintext
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. Phase 1 (transposition) does not depend on the language;
+phase 2 (substitution) needs a language table. Compare [S A5].
+
+Options: (a) As [S A5]: one phase-2 search per language (six), keep the best, display all
+(lowest effort: the Playfair orchestration does this already).
+(b) Choose the language once from the letter frequencies of the phase-1 result, then search
+only that language.
+
+Decision: (a)
+
+***
+## XA8 — Digits in the plaintext and in the score
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. [A]: digits can occur. The CT2 tables cover A–Z only. In the
+prototype a weak penalty for digits let the search map letters to digits, which removes
+4-grams from the score and makes it look better (`docs/ADFGVX_MODEL.md §8`). The shared
+`ngram_score` (K08) accepts A–Z only.
+
+Options: (a) A digit breaks the chain of 4-grams and costs a fixed penalty P per digit; P is
+large enough (prototype: −60 nats; at least 4 × the 4-gram floor) that the search uses digits
+only for symbols that are really rare (prototype).
+(b) Restrict the key: the 26 most frequent symbols of the text are always letters; digits can
+only be given to the remaining symbols (no penalty needed).
+(c) Assume that the plaintext has no digits: the key maps symbols to letters only; a 27th
+symbol or more is reported as an error or as "?".
+(d) Model digits in the language score (needs new tables; high effort).
+
+Decision: (a)
+
+***
+## XA9 — Padding
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XA. Cipher and data. [N] mentions dummy letters up to a multiple of five or of the
+key length. The Opgave 3 ciphertext has 3 466 letters: not a multiple of five, and for every
+L ≥ 3 not a multiple of L (`docs/ADFGVX_MODEL.md §7`).
+
+Options: (a) No padding model: incomplete last rows are normal (lowest effort).
+(b) Allow a few dummy symbols at the end of the plaintext and leave them out of the score.
+
+Decision: (a)
+
+***
+## XB1 — Search method
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design (student kernels). The key has two parts: the column order
+(≤ 4 037 913 possibilities) and the square (36! possibilities).
+
+Options: (a) Two phases: first the order with a statistic that does not depend on the square,
+then the square per language with simulated annealing and 4-gram scores, reusing the shared
+kernels K08 and K16–K18 (prototype; lowest effort for phase 2).
+(b) One joint search over order and square (much slower: every change of the order needs a
+new phase-2 search).
+
+Decision: (a)
+
+***
+## XB2 — Phase-1 score (transposition)
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design. With the right order the digrams form a monoalphabetic
+substitution of real text ([N] p. 17), so statistics that do not depend on the square can be
+used. The IoC of the digrams finds the key length and which columns form pairs, but not the
+order of the pairs of columns (`docs/ADFGVX_MODEL.md §8`).
+
+Options: (a) IoC of the digrams + λ × IoC of consecutive digram pairs (bigrams of symbols),
+λ = 1 (prototype).
+(b) IoC of the digrams only, and try all orders of the column pairs in phase 2 (for even L at
+most (L/2)! = 120 candidates, each a phase-2 search; slow).
+(c) Another statistic (for example the sum of squared digram frequencies, or a chi-square
+against the language's letter frequencies); state it under Analysis.
+
+Decision: (a)
+
+***
+## XB3 — Phase-1 search
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design. Search over the orders of one key length L.
+
+Options: (a) Greedy hill climbing with restarts; moves: swap two columns, move one column,
+swap two adjacent blocks of two columns, move a block of two columns; R restarts per L
+(prototype: R = 40 reached the true score 48/48 for L = 7–10; R = 5 was not enough).
+(b) Simulated annealing with the shared loop K18 (prototype: worse at L = 10).
+(c) Exhaustive for small L (8! = 40 320 orders), hill climbing as (a) for L = 9 and 10.
+
+Decision: (a)
+
+***
+## XB4 — Key lengths and candidates for phase 2
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design. [A]: keyword length ≤ 10. L = 1 means no transposition.
+
+Options: (a) Search L = 1 … 10; the best (L, order) goes to phase 2 (lowest effort;
+prototype: the right L had the best score 18/18).
+(b) As (a), but the best order of each of the k best key lengths goes to phase 2 (more
+robust, k times slower phase 2).
+(c) L = 2 … 10 only.
+
+Decision: (b)
+
+***
+## XB5 — Phase-2 search (substitution)
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design. The square is a substitution of 36 symbols. Score units differ
+from Playfair: the score is summed over the whole text (≈ 1 730 4-grams) instead of 600
+letters, so the temperature scale differs too.
+
+Options: (a) Simulated annealing with the shared K18; mutation: swap two symbols of the key;
+score: sum of natural-log 4-gram probabilities over the whole text; linear schedule
+T = 20 → 0 in 100 steps of 600 iterations; initial key by frequency rank (prototype: ≈ 12 s
+per run, 11/12 runs complete).
+(b) As (a), but scoring only the first S symbols during the search (faster; choose S).
+(c) Hill climbing with restarts instead of annealing.
+
+Decision: (a)
+
+***
+## XB6 — Restarts, stopping and "solved"
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design. Compare [S B4] (Playfair: threshold −11.5, rounds of one run per
+language, max 60 runs, one seed for the whole program). Prototype: right text −9.2 … −9.8,
+right text with a wrong table −11.2 … −12.9, wrong transposition −11.5 … −14.3: the Playfair
+threshold is too loose here.
+
+Options: (a) Phase 1 once (with the restarts of XB3); then phase-2 rounds of one run per
+language, as in Playfair: stop at the end of the first round with a run above a threshold T
+(prototype suggests T ≈ −10.5), at most M runs; one seed for the whole program (lowest
+effort: reuses the round-based orchestration).
+(b) As (a), and if no run is solved after M runs, repeat phase 1 with the next-best key length
+or new restarts.
+(c) Use the Playfair value −11.5 unchanged.
+
+Decision: (a)
+
+***
+## XB7 — Equivalent keys and a rotated plaintext
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design. For even L two keys give the same ciphertext and the same
+plaintext (`docs/ADFGVX_MODEL.md §5`). Once, the prototype found an order with the same score
+whose plaintext is rotated by one symbol (first symbol at the end).
+
+Options: (a) Report the key as found; say in the README and the report that an equivalent
+key exists for even L (lowest effort).
+(b) Choose one of the two equivalent keys by a fixed rule (for example the order whose first
+position is in an even grid column) so that every run reports the same key.
+(c) Also try the rotations of the found order and keep the one with the best full score;
+otherwise show the result as is and mark the first and last symbol as uncertain.
+
+Decision: (a)
+
+***
+## XB8 — Presenting the plaintext
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XB. Attack design. ADFGVX inserts nothing (no filler) and keeps I and J apart.
+
+Options: (a) Output the plaintext as decrypted, digits included; no clean-up (lowest
+effort).
+(b) As (a), plus the square as a 6 × 6 table with the labels A D F G V X and the positions of
+the transposition key.
+
+Decision: (b)
+
+***
+## XC1 — Dependencies
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XC. Engineering. Compare [S C1].
+
+Options: (a) Standard library only, as [S C1] (lowest effort).
+(b) numpy for the phase-1 statistic.
+
+Decision: (b) + wordninja.
+
+***
+## XC2 — Performance target
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XC. Engineering. Compare [S C2] (≤ 20 minutes). Prototype, one process in a slower
+sandbox: phase 1 for all L with 40 restarts at the best L ≈ 1 minute; phase 2 ≈ 12 s per
+language and run.
+
+Options: (a) ≤ 20 minutes for a full solve, with parallel processes, as [S C2].
+(b) ≤ 10 minutes.
+(c) No target; measure and report.
+
+Decision: (a)
+
+***
+## XC3 — Command line and output files
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XC. Engineering. Compare [S C3]. The Playfair program is `python -m src.playfair`.
+
+Options: (a) A separate package `src/adfgvx/` run with `python -m src.adfgvx`, commands
+`encrypt`, `decrypt`, `solve`, `check`; `solve` writes `key.json`, `plaintext.txt`,
+`runs.csv` and a short summary, as Playfair (lowest effort: same conventions).
+(b) As (a), plus a command `morse` that converts between Morse and letters.
+
+Decision: (b)
+
+***
+## XC4 — Where the new code goes
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XC. Engineering. Compare [S C4]. Opgave 1 (also a columnar transposition) is not
+planned, because only two Opgaven are done.
+
+Options: (a) Everything new in `src/adfgvx/`; reuse `src/common/` as it is (scoring,
+annealing, orchestration, language data, CLI conventions) (lowest effort).
+(b) The columnar transposition and its search in `src/common/`, so that they could serve
+Opgave 1 later.
+
+Decision: (b)
+
+***
+## XC5 — Independent verification
+
+Date: 2026-11-30
+
+Who: Daniil Sukhovii
+
+Context: XC. Engineering. Compare [S C5].
+
+Options: (a) Golden vectors only (`docs/ADFGVX_MODEL.md §6`), plus the check that
+re-encrypting the found plaintext with the found key gives the ciphertext back exactly, as
+[S C5] (lowest effort).
+
+Decision: (a)
+
+***
+## XD. Trap cases
+
+The trap cases of Opgave 3 are XD1–XD15 in `dev_notes/TRAPCASES.md`.
+
+***
 ## A-999 — <Short name>
 
 <This is a template and should remain at the bottom of the file, but not be presented in tables.>
