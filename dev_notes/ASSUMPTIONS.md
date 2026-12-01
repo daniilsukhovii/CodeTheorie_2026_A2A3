@@ -418,8 +418,11 @@ symbol or more is reported as an error or as "?".
 (d) Model digits in the language score (needs new tables; high effort).
 
 Analysis: One isolated digit removes at most four 4-grams, so it pays off only where the
-letter's four 4-grams sum to less than P. With P ≥ 4 × the floor, digits are not forced out
-completely, and with P ≤ 4 × a typical 4-gram, letters would be hidden in digits.
+letter's four 4-grams sum to less than P.
+With P ≥ 4 × the floor (P less negative than ≈ −80), digits are not forced out completely:
+a really rare symbol can still become a digit. With P ≥ 4 × a typical 4-gram (P closer to 0 than ≈ −40),
+ordinary letters would be hidden in digits.
+Hence P must lie between the two bounds, 4 × the floor < P < 4 × a typical 4-gram (≈ −80 < P < −40); the default P = −60 does.
 Confirmed consequence: the score depends only on the number of digits, so the values of the
 digits cannot be identified (the digits in the output are an arbitrary permutation of the
 true ones), and their positions only partly.
@@ -609,7 +612,7 @@ Options: (a) Standard library only, as [S C1] (lowest effort).
 (b) numpy for the phase-1 statistic.
 
 Analysis: numpy is only required for Phase 1 statistics as an optional dependency; Assignment 2 has no dependencies.
-wordninja is a flag option (disabled by default); language-independent: wordninja works with English, but its purpose is to attempt—even if not perfectly—to split the text into words that can theoretically be read.
+wordninja is a flag option (disabled by default); wordninja: English model only, used for every language; its purpose is to attempt—even if not perfectly—to split the text into words that can theoretically be read.
 
 Decision: (b) + wordninja.
 

@@ -1699,7 +1699,8 @@ choice to make. None is for the teacher.
   `k = 3` there are 3 full rounds of 18 and a partial fourth round of 6 runs (the first
   candidate in all languages). Correct, or should M count full rounds, or be a multiple of
   `k × 6`?
-  - A: k = 2, so QX02: 60 = 5 full rounds of 12, and each round consists of exactly one batch across 12 workers
+  - A: k = 2, so QX02: 60 = 5 full rounds of 12, and each round consists of exactly one batch across 12 workers.
+  This is the estimated time on the machine, not a rule.
   
 - **QX15 (XC4)** [S XC4 (b)] puts "the columnar transposition and its search" in
   `src/common/`. Confirm that the phase-1 statistic (K27–K29) stays in `src/adfgvx/` and that

@@ -1,16 +1,17 @@
 <task>
-Step 1: integrate my answers to the open questions of docs/SPEC_ADFGVX.md into its body.
-Step 2: implement docs/SPEC_ADFGVX.md — all infrastructure for Opgave 3, the stubs of the new
-student kernels with pseudocode and hints, and the tests. Do not implement any student kernel
+Implement docs/SPEC_ADFGVX.md — all infrastructure for Opgave 3, the stubs of the new student
+kernels K21–K41 with pseudocode and hints, and the tests. Do not implement any student kernel
 and do not change the behaviour of the Opgave 2 program.
 </task>
 
 <context>
-docs/SPEC_ADFGVX.md is approved together with my answers to its open questions (QX01, …).
-Where an answer differs from the body (values marked "not set", "provisional", "open" or "until
-QXnn is answered"), the answer wins.
-<!-- Before running: add here every answer that sets a value you want checked explicitly,
-     for example the threshold, the number of phase-1 restarts, the digit penalty. -->
+docs/SPEC_ADFGVX.md is approved: prompts/06b_adfgvx_spec_answers.md integrated my answers
+QX01–QX17 and the clarifications C1–C3 into its body (places tagged "(answer QXnn)" or
+"(clarification Cn)"). Do not edit the SPEC; if it is ambiguous, stop and ask. Values I want
+to find in `src/adfgvx/config.py` and the CLI defaults: key lengths 1–10, R = 60 restarts per
+key length, λ = 1.0, k = 2 candidates, a round = 12 phase-2 runs, M = 60 runs, P = −60 nats
+per digit, T = −10.5 nats per 4-gram with the average of QX04, T0 = 20.0, T_STEP = 0.2,
+600 iterations per step; no `--exhaustive`.
 
 CLAUDE.md defines the boundary between my kernels and your infrastructure and now covers
 Opgave 3 — follow it literally. The stubs are my working sheets: their docstrings must let me
@@ -29,7 +30,7 @@ shared package that I approved.
 </context>
 
 <sources>
-docs/SPEC_ADFGVX.md (body + answers), dev_notes/ASSUMPTIONS.md (XA1–XC5),
+docs/SPEC_ADFGVX.md (approved), dev_notes/ASSUMPTIONS.md (XA1–XC5),
 dev_notes/TRAPCASES.md (XD1–XD15), CLAUDE.md, docs/ADFGVX_MODEL.md, docs/LANGUAGE_DATA.md,
 docs/SPEC.md (shared package and conventions), assignment/*, the existing code and tests. Do
 NOT run any attack on assignment/03-OPGAVE-adfgvx.txt (`check` on it is allowed). If
@@ -37,8 +38,7 @@ SPEC_ADFGVX.md or an answer is ambiguous, stop and ask; do not decide.
 </sources>
 
 <done_when>
-1) SPEC_ADFGVX.md body updated for every answer, each changed place tagged "(answer QXnn)";
-   status line: "approved <date> with the answers of §<n>". No other edits to the SPEC.
+1) docs/SPEC_ADFGVX.md unchanged.
 2) The package layout of SPEC_ADFGVX.md exists; nothing in src/common/ changed except what the
    SPEC lists as an approved change.
 3) Morse and letter input, validation and the `check` command implement the SPEC; `python -m
@@ -58,14 +58,16 @@ SPEC_ADFGVX.md or an answer is ambiguous, stop and ask; do not decide.
    kernel.
 8) src/benchmarks/bench_adfgvx.py as the SPEC says (synthetic ciphertexts only).
 9) README.md gains an Opgave 3 section (run, test, benchmark, expected runtime, status:
-   kernels not yet written); AI_USAGE.md gains rows for every generated file of this prompt;
+   kernels not yet written; both ways to get the optional packages: `pip install numpy
+   wordninja` in the virtual environment, or `pip install -e ".[adfgvx]"`, which also installs
+   the top-level package `src`, see README §1); AI_USAGE.md gains rows for every generated
+   file of this prompt;
    dev_notes/DECISIONS.md gains the agent decisions of the SPEC (from D15 on).
 10) `ruff check .` passes; type hints everywhere; all text in English.
 </done_when>
 
 <output_format>
-Write the files; do not commit. In your reply: (1) the list of SPEC_ADFGVX.md edits of step 1
-(section → old → new), (2) every point where you had to interpret the SPEC, (3) the list of new
-student kernels with file and function name in the order I should implement them, (4) the test
-command outputs.
+Write the files; do not commit. In your reply: (1) every point where you had to interpret the SPEC,
+(2) the list of new student kernels with file and function name in the order I should
+implement them, (3) the test command outputs.
 </output_format>
