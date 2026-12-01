@@ -3,6 +3,10 @@
 D01–D12 are the agent's infrastructure decisions of SPEC.md §13, approved with SPEC.md on
 2026-11-16. Student decisions are in ASSUMPTIONS.md and in the answers of SPEC.md §15.
 D13–D14 are amendments decided by the student during prompt 02.
+D15–D35 are the agent's infrastructure decisions for Opgave 3 (SPEC_ADFGVX.md §14),
+approved with SPEC_ADFGVX.md on 2026-12-01; D20, D23, D28 and D30 were amended by the
+student's answers (SPEC_ADFGVX.md §16), D34 and D35 lie within answer QX17 and
+clarification C2. Copied by prompts/07_adfgvx_infrastructure.md.
 
 ***
 ## D01 — flat package `codetheorie/` at the repository root
@@ -303,6 +307,306 @@ time of 104.6–111.9 s (`timing.mean_run_seconds`; `results/playfair-solve-Q`,
 (≈ 10.7 and 10.4 min). The benchmark of 2026-11-30 (`python -m src.benchmarks.bench_playfair
 --workers 12`) measured one run at 44.6 s in one process and projects 552 s for 60 runs.
 The decision (60 runs, 20-minute target) is unchanged.
+
+Decision: accepted
+***
+## D15 — placement of the ADFGVX code (`src/adfgvx/`, transposition in `src/common/`)
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: [S XC3 (b), XC4 (b)]; the statistic reads digrams, so it is ADFGVX-specific
+
+Change: `src/adfgvx/` package; K21–K24 in `src/common/transposition.py`, K30–K35 in `src/common/order_search.py`; the phase-1 statistic K27–K29 in `src/adfgvx/phase1.py`, passed to the generic climb as a callable
+
+Decision: accepted
+***
+## D16 — kernel registry `ADFGVX_KERNELS` / `ALL_KERNELS` and the extended guard test
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: Playfair code and tests see the same registry; CLAUDE.md stub and pseudocode rules
+
+Change: registry: `KERNELS` unchanged, new `ADFGVX_KERNELS`, `ALL_KERNELS`, `BY_NAME` over all, unique names; guard test extended (ALL_KERNELS, `SPEC_ADFGVX.md` reference, Invariants section, pseudocode must not parse as Python)
+
+Decision: accepted
+***
+## D17 — an order is the tuple of position numbers by grid column
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: one representation for input, kernels, output
+
+Change: an order is the tuple of position numbers by grid column (1-based), as printed in [M §3]
+
+Decision: accepted
+***
+## D18 — phase-1 tasks, seeds and selection
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: worker-independent, reuses the shared runner and its Ctrl-C handling
+
+Change: phase 1: tasks `(L, restart)` via `run_rounds` with no success; seed parts `("adfgvx", "phase1", L, restart)`; best per L by score (ties: lower restart); key lengths ranked by score (ties: smaller L)
+
+Decision: accepted
+***
+## D19 — phase-2 rounds, index formula and seeds
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: deterministic, as [P §8.2]; results independent of `--workers`
+
+Change: phase 2: round order candidate rank, then languages; `index = round·(k·Λ) + rank·Λ + j`; seed parts `("adfgvx", "phase2", L, language, restart)`; with the defaults a round is 12 runs and `M = 60` is 5 full rounds (answer QX02, QX14); one batch per round on 12 workers is an expectation, not a rule (clarification C3)
+
+Decision: accepted
+***
+## D20 — what is infrastructure and what is a kernel (Opgave 3)
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: as answer Q14 of [P §15]; confirmed (answer QX12), with the new rule on `reading_order` (answer QX12)
+
+Change: infrastructure, not kernels: Morse, all input validation and repair (including the square repair of [S XA6]), `random_positions`, `random_square`, the A-B-C keyword, `transpose_square`, `equivalent_positions`, `reading_order` (messages only), pipelines, run evaluation and selection, `unused_digrams`, `digit_cells`, `format_square_marked`. K23/K24 do not use `reading_order` (it is not mentioned in §5.6 or in their docstrings; the student computes σ in the kernels)
+
+Note (2026-12-01, decision E1 of prompts/07_adfgvx_infrastructure.md): `unused_digrams` and `digit_cells` are computed by infrastructure, for presentation and `key.json` only; they decide nothing in the attack.
+
+Decision: accepted
+***
+## D21 — errors before warnings; positions and token numbers in messages
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: the user can find the defect; [S XD9] prints only the error
+
+Change: errors before warnings; 1-based character positions; Morse tokens numbered in the raw split including empty tokens
+
+Decision: accepted
+***
+## D22 — wording of the messages (Opgave 3)
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: not fixed by any source
+
+Change: wording of all messages except the phrases fixed by XD6, XD7, XD9, XD10, XD12
+
+Decision: accepted
+***
+## D23 — key flags `--square`, `--keyword` | `--order`
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student; amendment: the student's answers of SPEC_ADFGVX.md §16
+
+Analysis: [S XA5 (b/c)] does not fix the syntax; the student chose the warning (answer QX11)
+
+Change: flags `--square`, `--keyword` | `--order`; `--order` syntax (commas/whitespace) unchanged (answer QX11); keyword: outer whitespace stripped silently, inner whitespace removed with a warning (answer QX11); square: whitespace removed silently
+
+Decision: modified
+***
+## D24 — `morse` command: direction by format detection
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: reproduces the Opgave 3 file format exactly
+
+Change: `morse`: direction by format detection; letters → Morse with `/` separators and a final `/`; odd length allowed
+
+Decision: accepted
+***
+## D25 — extra output `phase1.csv` and a `phase1` block in `key.json`
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: phase-1 results are needed for the report and the benchmark
+
+Change: extra output `phase1.csv` and a `phase1` block in `key.json`
+
+Decision: accepted
+***
+## D26 — `solve` needs at least 8 letters
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: K40 = `K39 / (len − 3)` is undefined below 4 symbols (agrees with answer QX04)
+
+Change: `solve` needs at least 8 letters (4 symbols, one 4-gram position)
+
+Decision: accepted
+***
+## D27 — `--key-lengths` flag and numeric flag checks
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: faster tests; a positive penalty would reward digits
+
+Change: `--key-lengths` flag (default 1–10); `--digit-penalty ≤ 0` (the XA8 window ≈ −80 < P < −40 is guidance, not checked; answer QX03); numeric flag checks of §11.1
+
+Decision: accepted
+***
+## D28 — IoC conventions, K38 tie rules, K40 and `full_avg = −inf`
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student; amendment: the student's answers of SPEC_ADFGVX.md §16
+
+Analysis: deterministic kernels and orchestration
+
+Change: IoC = 0.0 for fewer than 2 digrams / pairs; K38 tie rules (digram index, alphabetical) and digits 0–9 after the letters (answer QX13); K40 = `K39 / (len − 3)` raises `ValueError` only for `len < 4` (answer QX04), which D26 excludes in `solve`; should it happen anyway, `full_avg = −inf` (never solved); `full_ngrams = len − 3`
+
+Decision: modified
+***
+## D29 — default output directory `results/adfgvx-<timestamp>`; `encrypt` prints letters
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: as D08; Morse via the `morse` command
+
+Change: default output directory `results/adfgvx-<timestamp>`; `encrypt` prints letters only
+
+Decision: accepted
+***
+## D30 — numpy only for `solve` (and the benchmark); no module-level import
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student; amendment: the student's answers of SPEC_ADFGVX.md §16
+
+Analysis: Opgave 2, the other commands and `pytest -m "not kernel"` must run with the standard library only [S C1]; answer QX06
+
+Change: numpy is required only by `solve` (and the benchmark); `encrypt`, `decrypt`, `check`, `morse` work without it. No module imports numpy or wordninja at module level; K27–K29 MAY import numpy inside their body (docstring hint). The `solve` command of `cli.py` checks numpy (and wordninja with `--split-words`) before any work → exit 2 with `pip install .[adfgvx]` in the message; `solve()` itself does not, so orchestration tests with fakes need no numpy. Tests use `pytest.importorskip("numpy")`
+
+Decision: modified
+***
+## D31 — kernels injected via `AdfgvxKernels`
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: as D12: orchestration testable with fakes
+
+Change: kernels injected via `AdfgvxKernels`
+
+Decision: accepted
+***
+## D32 — candidate intermediate text computed once in the main process
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: no repeated work per run
+
+Change: the main process computes each candidate's intermediate text once (K24) and passes it in the phase-2 payload
+
+Decision: accepted
+***
+## D33 — the re-encryption check is kept although it holds for every key
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: [S XC5] asks for it; it still catches inconsistent kernels
+
+Change: the re-encryption check is kept although it holds for every key (§5.7)
+
+Decision: accepted
+***
+## D34 — marks of undetermined square cells on screen and in `key.json`
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: answer QX17 leaves the marking symbol and the JSON form to the agent; ASCII marks work on every terminal; digram strings match the labels of the table
+
+Change: screen: each square cell = symbol + marks (`*` digit cell, `?` unused digram, `*?` both), field width 3, one legend line below the table; `key.json`: `square.unused_digrams` and `square.digit_cells` inside the `square` object, lists of digram strings (row label first) in digram-index order; `square.key` and `square.table` unchanged (no marks); `runs.csv` unchanged
+
+Note (2026-12-01, decision E3 of prompts/07_adfgvx_infrastructure.md): the marks stay as specified (`*`, `?`, `*?`, legend line).
+
+Decision: accepted
+***
+## D35 — Morse details: token numbering, counting, wording
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), approved with SPEC_ADFGVX.md
+
+Date: 2026-12-01
+
+Who: agent (Claude Code), approved by the student
+
+Analysis: C2 fixes the behaviour, not the numbering, counting or wording
+
+Change: Morse details: slash-mode tokens numbered in the raw split after whitespace removal (as D21); trailing whitespace after the final `/` is not counted in the whitespace warning; only the empty token after the last `/` is the terminator, so `//` at the end gives one empty-token warning and `/` alone gives one (leading `/`); space-mode tokens numbered in the `str.split()` order; warning texts of §10.2
+
+Note (2026-12-01, decision E2 of prompts/07_adfgvx_infrastructure.md): leading and trailing whitespace of a Morse input is ignored silently in both modes, whether or not the input ends with `/`; only whitespace between the first and the last non-whitespace character gives the whitespace warning (SPEC_ADFGVX.md §10.2 slash step 1). The rule "trailing whitespace after the final `/` is not counted" above is the special case of this note.
 
 Decision: accepted
 ***

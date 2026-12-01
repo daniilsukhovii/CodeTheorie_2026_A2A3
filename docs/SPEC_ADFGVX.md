@@ -1180,12 +1180,13 @@ letters and give an empty ciphertext.)
 **Morse, slash mode**, in this order (clarification C2; numbering, counting and wording:
 agent decision, D35):
 
-1. Trailing whitespace after the final `/` is removed silently and not counted (clarification
-   C2: "one final `/` (possibly followed by whitespace) is a terminator and is accepted
-   silently"). All other whitespace (leading, inner, or trailing when the input does not end
-   with `/` plus optional whitespace) is removed with one warning:
+1. Leading and trailing whitespace of the input (before the first and after the last
+   non-whitespace character) is removed silently and not counted, whether or not the input
+   ends with `/` (decision E2, 2026-12-01; includes clarification C2: "one final `/`
+   (possibly followed by whitespace) is a terminator and is accepted silently"). Whitespace
+   between the first and the last non-whitespace character is removed with one warning:
    `Warning: removed <k> whitespace characters from the Morse input` (answer QX10, QX16;
-   clarification C2).
+   clarification C2; decision E2, 2026-12-01).
 2. Split the result on `/` into tokens `1 … m` (the raw split, empty tokens included in the
    numbering; D21).
 3. Every non-empty token must be one of the six codes of §5.2, else exit 3:
@@ -1228,6 +1229,9 @@ silent [S XD11] (answer QX16: [S XD11] still warns, because of `//` and spaces);
 `DXGX FFDG … CDFA AAXA` → error [S XD9]; `DXGXF` → error [S XD10].
 Further examples (clarification C2): `-.. -..- --. -..-` (space mode) → `DXGX`, no warning;
 `-../-..-/--./-..-/` + `"\n"` → `DXGX`, no warning (terminator followed by whitespace);
+`-../-..-` + `"\n"` → `DX`, no warning, and `"  -../-..-/"` → `DX`, no warning (leading and
+trailing whitespace, decision E2, 2026-12-01); `-../ -..-` → `DX` + whitespace warning (1
+inner whitespace character, decision E2, 2026-12-01);
 `/-../-..-` → `DX` + empty-token warning (leading `/`); `-.. -..-/--./-..-` (slash mode):
 removing the space joins `-..` and `-..-` into the unknown code `-..-..-` (token 1) → exit 3,
 only the error is printed (D21).
@@ -1629,9 +1633,11 @@ the top); the student verifies them by their own encryption.
   encoder (`DXGX` → `-../-..-/--./-..-/`), round trip on random letter strings.
   Modes (answer QX10, QX16, clarification C2): slash mode vs space mode chosen by the
   presence of `/`; space mode with single spaces, runs of spaces, tabs and newlines between
-  codes and leading/trailing whitespace → no warning; slash mode: inner or leading whitespace
-  → one whitespace warning with the count; a final `/` → silent; a final `/` followed by
-  `"\n"` or spaces → silent; trailing whitespace without a final `/` → whitespace warning;
+  codes and leading/trailing whitespace → no warning; slash mode: inner whitespace → one
+  whitespace warning with the count of the inner whitespace only; leading whitespace →
+  silent (decision E2, 2026-12-01); a final `/` → silent; a final `/` followed by
+  `"\n"` or spaces → silent; trailing whitespace without a final `/` (e.g. `-../-..-` +
+  `"\n"`) → silent (decision E2, 2026-12-01);
   `//` in the middle → one empty-token warning; leading `/` → empty-token warning; `//` at
   the end → one empty-token warning (the last `/` is the terminator); `/` alone → empty
   ciphertext + one empty-token warning (leading `/`); `-.. -..-/--./-..-` → unknown code

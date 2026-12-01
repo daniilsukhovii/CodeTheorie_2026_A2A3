@@ -1,10 +1,11 @@
-# CodeTheorie 2026–2027 — Opgave 2 (Playfair)
+# CodeTheorie 2026–2027 — Opgave 2 (Playfair) and Opgave 3 (ADFGVX)
 
 Programming assignment of the course Codetheorie (University of Antwerp). This
 repository solves **Opgave 2**: a ciphertext-only attack on a Playfair cipher (5 × 5
 square, I = J) by simulated annealing with 4-gram language scores for six languages
 (nl, en, de, fr, es, it). The shared package `src/common/` is meant to be reused
-for Opgaven 1, 3 and 4.
+for Opgaven 1, 3 and 4. **Opgave 3** (ADFGVX) is in `src/adfgvx/`; see the section
+"Opgave 3 (ADFGVX)" at the end.
 
 Documents: `docs/SPEC.md` (specification), `dev_notes/ASSUMPTIONS.md` (student decisions),
 `dev_notes/TRAPCASES.md` (trap cases), `docs/PLAYFAIR_MODEL.md` (the cipher),
@@ -155,3 +156,124 @@ is no longer representative; run the benchmark (§5) on another machine.
 
 With 12 workers the speculative execution (SPEC §8.4) runs round 1 alongside round 0, so
 the Opgave 2 result (12 runs, solved in round 1) took 113.8 s.
+
+## Opgave 3 (ADFGVX)
+
+A ciphertext-only attack on an ADFGVX cipher (6 × 6 Polybius square of A–Z and 0–9,
+followed by a single columnar transposition with a key of length ≤ 10) in two phases:
+phase 1 finds the column order with a statistic that does not depend on the square (IoC of
+the digrams + IoC of consecutive digram pairs, greedy hill climbing with restarts); phase 2
+finds the square per language by simulated annealing with 4-gram scores. Documents:
+`docs/SPEC_ADFGVX.md` (specification), `docs/ADFGVX_MODEL.md` (the cipher),
+`dev_notes/ASSUMPTIONS.md` XA1–XC5, `dev_notes/TRAPCASES.md` XD1–XD15,
+`dev_notes/DECISIONS.md` D15–D35.
+
+> **Status (2026-12-01).** The infrastructure (Morse and letter input, validation, CLI,
+> orchestration over processes, result files, tests, benchmark) is written. The 21 student
+> kernels K21–K41 are **not written yet**: they are stubs that raise
+> `NotImplementedError`, so `encrypt`, `decrypt` and `solve` stop with exit 5 naming the
+> first missing kernel. `check` and `morse` work already. Opgave 3 is not solved yet.
+
+### Install
+
+```bash
+pip install .[adfgvx]       # numpy (phase 1 of solve) and wordninja (--split-words)
+# or, without installing the project: pip install numpy wordninja
+```
+
+numpy is needed only by `solve` and the benchmark; `encrypt`, `decrypt`, `check` and
+`morse` run on the standard library. `solve` without numpy stops at once with exit 2
+(`Error: solve needs the package numpy (pip install .[adfgvx])`). The language data are the
+same as for Opgave 2 (§2 above; 1-grams and 4-grams are used).
+
+### Run
+
+```bash
+SQ=KZWR1F9B6CL5Q7JPGXEVY3AN8ODH02U4ISTM      # the square of the course notes, Ex. 1.8
+python -m src.adfgvx encrypt --square $SQ --keyword DEUTSCH PRODUCTCIPHERS
+python -m src.adfgvx encrypt --square $SQ --order "2 3 7 6 5 1 4" -v "Attack at 1200!"
+python -m src.adfgvx decrypt --square $SQ --keyword DEUTSCH DXGXFFDGGXGGVVVGVGFGGDFAAAXA
+python -m src.adfgvx decrypt --square $SQ --keyword A "-.. -..- --. -..-"   # Morse input
+
+python -m src.adfgvx check assignment/03-OPGAVE-adfgvx.txt              # facts, no key needed
+python -m src.adfgvx check assignment/03-OPGAVE-adfgvx.txt --result results/adfgvx-…
+python -m src.adfgvx morse -i assignment/03-OPGAVE-adfgvx.txt           # Morse → letters
+python -m src.adfgvx morse DXGX                                         # letters → Morse
+
+python -m src.adfgvx solve assignment/03-OPGAVE-adfgvx.txt --seed 12345
+python -m src.adfgvx solve FILE --split-words      # also plaintext_words.txt (heuristic)
+python -m src.adfgvx solve --help                  # all options and defaults
+```
+
+Input rules (SPEC_ADFGVX §10): a ciphertext is Morse if it consists only of `.`, `-`, `/`
+and whitespace, otherwise ADFGVX letters. Morse with `/` separates codes only at `/`
+(whitespace inside is removed with a warning, leading/trailing whitespace and a final `/`
+are silent, `//` or a leading `/` give a warning); Morse without any `/` is separated by
+whitespace. An unknown Morse code, a letter other than A D F G V X, or an odd number of
+letters is an error (exit 3). Plaintext: letters, digits, whitespace and punctuation
+(removed silently); keyword: 1–10 letters (lower case and inner spaces accepted with a
+warning); `--order`: a permutation of 1..L; `--square`: repaired with a warning when a
+symbol is missing or repeated. A Morse TEXT argument may start with `-` (it is passed on as
+the text; `--` before it also works).
+
+`solve` defaults (SPEC_ADFGVX §4.1): key lengths 1–10, 60 restarts each (600 climbs), λ = 1,
+the best order of the 2 best key lengths goes to phase 2, rounds of 2 × 6 = 12 runs, at most
+60 runs (5 rounds), temperature 20 → 0.2 in 100 steps of 600 iterations, digit penalty −60
+nats per digit, "solved" at ≥ −10.5 nats per 4-gram position. It writes `key.json`,
+`plaintext.txt`, `runs.csv`, `phase1.csv` (and `plaintext_words.txt` only with
+`--split-words`) to `results/adfgvx-<timestamp>/` (or `--out DIR`) and prints a summary: all
+key lengths of phase 1, every language with its score, the transposition key as positions
+and as a keyword made of A, B, C, …, the square (cells marked `*` hold a digit whose value
+cannot be identified, `?` a digram that does not occur in the ciphertext), the re-encryption
+check and the plaintext as decrypted. With the same seed the results are identical for every
+`--workers` value. Exit codes as for Opgave 2 (§3 above).
+
+Ambiguities that are reported as found, not resolved (ASSUMPTIONS.md XB7, SPEC_ADFGVX §5.8,
+§9.8): for an even key length every key `(s, p)` has an **equivalent key** `(sᵀ, p′)` (the
+square transposed and the two columns of every pair swapped) that gives the same ciphertext
+and plaintext, so `solve` may report either one; an order with the same phase-1 score may
+give the plaintext **rotated by one symbol** (docs/ADFGVX_MODEL.md §8); and the values of the
+digits are not identifiable from the score.
+
+### Test
+
+```bash
+pytest -m "not kernel"                     # infrastructure only — green now
+pytest -m "kernel and not slow" tests/adfgvx tests/common/test_transposition.py tests/common/test_order_search.py
+pytest -m "kernel and slow" tests/adfgvx   # synthetic phase-1 and end-to-end solves (long)
+ruff check .
+```
+
+Until the kernels exist, the Opgave 3 kernel tests fail only with
+`NotImplementedError: student kernel: …`. Kernel tests name the SPEC_ADFGVX section they
+check; trap-case tests cite `[S XD#]`. Tests that call K27–K29 or run `solve` with the real
+kernels are skipped without numpy (`pytest.importorskip`).
+
+Recommended order for writing the kernels (SPEC_ADFGVX §1; `src/kernels.py`,
+`ADFGVX_KERNELS`): K21–K24 `src/common/transposition.py`, K25–K26 `src/adfgvx/square.py`,
+K27–K29 `src/adfgvx/phase1.py`, K30–K35 `src/common/order_search.py`, K36–K41
+`src/adfgvx/phase2.py`. Each stub's docstring holds the contract, invariants, pseudocode,
+hints and references.
+
+### Benchmark
+
+```bash
+python -m src.benchmarks.bench_adfgvx --quick         # extrapolates the full phase-2 run
+python -m src.benchmarks.bench_adfgvx --workers 12    # includes one full 60 000-iteration run
+```
+
+It measures `untranspose` and the phase-1 statistic per second, one climb for L = 6–10,
+decoding + scoring and the mutation per second, phase-2 iterations per second, the time of
+one phase-2 run, the slowdown under parallel load, and projects phase 1 and the best and
+worst full-solve time against the 20-minute target (SPEC_ADFGVX §13). It uses a synthetic
+ciphertext (L = 10), never the Opgave 3 file. Results: table on stdout and
+`src/benchmarks/results/bench-adfgvx-<timestamp>.json`.
+
+### Expected runtime
+
+Not measured yet (the kernels are not written). The planning prototype
+(docs/ADFGVX_MODEL.md §8, SPEC_ADFGVX §13.3) suggests, with 12 workers: phase 1 ≈ 8–20 s,
+one phase-2 run ≈ 12–25 s, a full solve ≈ 20–45 s when round 0 is solved and
+≈ 70–145 s (≈ 2.5 min) when no run is solved (5 rounds), far below the 20-minute target;
+with 1 worker the worst case is ≈ 12–25 min. Replace these estimates with the benchmark
+results once the kernels exist.

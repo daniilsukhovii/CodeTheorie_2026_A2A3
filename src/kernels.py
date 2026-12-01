@@ -1,7 +1,8 @@
-"""Registry of the student kernels K01-K20 (SPEC.md §1).
+"""Registry of the student kernels K01-K41 (SPEC.md §1, SPEC_ADFGVX.md §1, §3.3).
 
-Used by the preflight (SPEC §8.7) and by the guard test (SPEC §11.12, D10). The order is
-the recommended implementation order.
+Used by the preflights (SPEC §8.7, SPEC_ADFGVX §9.10) and by the guard test (SPEC §11.12,
+D10, D16). ``KERNELS`` is exactly K01-K20 (Opgave 2, unchanged); ``ADFGVX_KERNELS`` is
+K21-K41 (Opgave 3). The order is the recommended implementation order.
 """
 
 import importlib
@@ -48,7 +49,33 @@ KERNELS: Final[tuple[KernelRef, ...]] = (
     KernelRef("K20", "src.playfair.prepare", "clean_plaintext"),
 )
 
-BY_NAME: Final[dict[str, KernelRef]] = {k.function: k for k in KERNELS}
+ADFGVX_KERNELS: Final[tuple[KernelRef, ...]] = (
+    KernelRef("K21", "src.common.transposition", "keyword_positions"),
+    KernelRef("K22", "src.common.transposition", "column_lengths"),
+    KernelRef("K23", "src.common.transposition", "transpose"),
+    KernelRef("K24", "src.common.transposition", "untranspose"),
+    KernelRef("K25", "src.adfgvx.square", "polybius_encode"),
+    KernelRef("K26", "src.adfgvx.square", "polybius_decode"),
+    KernelRef("K27", "src.adfgvx.phase1", "digram_ioc"),
+    KernelRef("K28", "src.adfgvx.phase1", "digram_pair_ioc"),
+    KernelRef("K29", "src.adfgvx.phase1", "transposition_score"),
+    KernelRef("K30", "src.common.order_search", "swap_two_columns"),
+    KernelRef("K31", "src.common.order_search", "move_one_column"),
+    KernelRef("K32", "src.common.order_search", "swap_column_blocks"),
+    KernelRef("K33", "src.common.order_search", "move_column_block"),
+    KernelRef("K34", "src.common.order_search", "order_neighbours"),
+    KernelRef("K35", "src.common.order_search", "climb_order"),
+    KernelRef("K36", "src.adfgvx.phase2", "swap_symbols"),
+    KernelRef("K37", "src.adfgvx.phase2", "mutate_substitution"),
+    KernelRef("K38", "src.adfgvx.phase2", "frequency_rank_key"),
+    KernelRef("K39", "src.adfgvx.phase2", "symbol_score"),
+    KernelRef("K40", "src.adfgvx.phase2", "symbol_average_score"),
+    KernelRef("K41", "src.adfgvx.phase2", "search_substitution"),
+)
+
+ALL_KERNELS: Final[tuple[KernelRef, ...]] = KERNELS + ADFGVX_KERNELS
+
+BY_NAME: Final[dict[str, KernelRef]] = {k.function: k for k in ALL_KERNELS}
 STUB_PREFIX: Final[str] = "student kernel:"
 
 
