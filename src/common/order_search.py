@@ -6,7 +6,7 @@ An order is a position tuple (:mod:`src.common.transposition`), indexed by GRID 
 
 Infrastructure here (D20): :class:`ClimbResult`, :func:`random_positions`.
 """
-
+import copy
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -67,7 +67,12 @@ def swap_two_columns(p: Positions, i: int, j: int) -> Positions:
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3;
     docs/ADFGVX_MODEL.md §8 (moves of the prototype).
     """
-    raise NotImplementedError("student kernel: swap_two_columns")
+    l = len(p)
+    if not (0 <= i < l and 0 <= j < l and i != j):
+        raise ValueError("index out of range")
+    q = copy.copy(p)
+    q[i], q[j] = q[j], q[i]
+    return tuple(q)
 
 
 # STUDENT KERNEL
@@ -102,7 +107,16 @@ def move_one_column(p: Positions, i: int, j: int) -> Positions:
     Complexity: O(L).
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3.
     """
-    raise NotImplementedError("student kernel: move_one_column")
+
+    l = len(p)
+    if not (0 <= i < l and 0 <= j < l and i != j):
+        raise ValueError("index out of range")
+
+    rest = list(p)
+    t = rest.pop(i)
+    rest.insert(j, t)
+
+    return tuple(rest)
 
 
 # STUDENT KERNEL
@@ -142,7 +156,15 @@ def swap_column_blocks(p: Positions, i: int) -> Positions:
     References: SPEC_ADFGVX.md §3.2.2, §7.1 (clarification C1), §7.2, §12.4–12.5;
     ASSUMPTIONS.md XB2, XB3; docs/ADFGVX_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: swap_column_blocks")
+
+    l = len(p)
+    if not (0 <= i < l - 4):
+        raise ValueError("index out of range")
+
+    q = list(p)
+    q[i], q[i + 1], q[i + 2], q[i + 3] = p[i + 2], p[i + 3], p[i], p[i + 1]
+
+    return tuple(q)
 
 
 # STUDENT KERNEL
@@ -179,7 +201,14 @@ def move_column_block(p: Positions, i: int, j: int) -> Positions:
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3;
     docs/ADFGVX_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: move_column_block")
+    l = len(p)
+    if not (0 <= i <= l -2 and 0 <= j <= l -2 and i != j):
+        raise ValueError("index out of range")
+    rest = list(p)
+    block = (rest.pop(i), rest.pop(i))
+    rest[j:j] = block
+
+    return tuple(rest)
 
 
 # STUDENT KERNEL
@@ -221,8 +250,38 @@ def order_neighbours(p: Positions, rng: random.Random) -> list[Positions]:
 
     Complexity: O(L³) time (O(L²) moves of O(L) each), O(L³) memory.
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3.
+
     """
-    raise NotImplementedError("student kernel: order_neighbours")
+    l = len(p)
+    seen = set()
+    result = []
+    def add_neighbour(q: Positions) -> None:
+        if q != p and q not in seen:
+            seen.add(q)
+            result.append(q)
+
+    # K30: swap two columns
+    for i in range(l):
+        for j in range(i + 1, l):
+            add_neighbour(swap_two_columns(p, i, j))
+    # K31: move one column
+    for i in range(l):
+        for j in range(l):
+            if i != j:
+                add_neighbour(move_one_column(p, i, j))
+
+    # K32: swap_column_blocks
+    for i in range(l):
+        add_neighbour(swap_column_blocks(p, i))
+
+    # K33: move_column_block
+    for i in range(l - 1):
+        for j in range(l - 1):
+            if i != j:
+                add_neighbour(move_column_block(p, i, j))
+
+    rng.shuffle(result)
+    return result
 
 
 # STUDENT KERNEL
@@ -277,4 +336,34 @@ def climb_order(initial: Positions, score: Callable[[Positions], float],
     References: SPEC_ADFGVX.md §3.2.2, §7.3, §7.4, §12.5; ASSUMPTIONS.md XB3 (answer
     QX08 (b)); docs/ADFGVX_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: climb_order")
+
+    current = initial
+    s = score(current)
+
+    evaluations = 1
+    improvements = 0
+    while True:
+        improved = False
+
+        for q in order_neighbours(current, rng):
+            t = score(q)
+            evaluations += 1
+
+            if t > s:
+                current = q
+                s = t
+                improvements += 1
+                improved = True
+                break
+
+        if not improved:
+            break
+
+    return ClimbResult(
+        positions=current,
+        score=s,
+        evaluations=evaluations,
+        improvements=improvements
+    )
+
+
