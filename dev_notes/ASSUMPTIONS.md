@@ -398,7 +398,7 @@ Decision: (a)
 ***
 ## XA8 — Digits in the plaintext and in the score
 
-Date: 2026-11-30
+Date: 2026-11-30; changed 2026-12-01 (SPEC_ADFGVX QX03)
 
 Who: Daniil Sukhovii
 
@@ -407,14 +407,23 @@ prototype a weak penalty for digits let the search map letters to digits, which 
 4-grams from the score and makes it look better (`docs/ADFGVX_MODEL.md §8`). The shared
 `ngram_score` (K08) accepts A–Z only.
 
-Options: (a) A digit breaks the chain of 4-grams and costs a fixed penalty P per digit; P is
-large enough (prototype: −60 nats; at least 4 × the 4-gram floor) that the search uses digits
+Options: (a) A digit breaks the chain of 4-grams and costs a fixed penalty P per digit; P lies
+between 4 × a typical 4-gram score of real text (≈ −40 nats) and 4 × the 4-gram floor
+(≈ −80 nats; −74 … −93 per table) (prototype: −60 nats), so that the search uses digits
 only for symbols that are really rare (prototype).
 (b) Restrict the key: the 26 most frequent symbols of the text are always letters; digits can
 only be given to the remaining symbols (no penalty needed).
 (c) Assume that the plaintext has no digits: the key maps symbols to letters only; a 27th
 symbol or more is reported as an error or as "?".
 (d) Model digits in the language score (needs new tables; high effort).
+
+Analysis: One isolated digit removes at most four 4-grams, so it pays off only where the
+letter's four 4-grams sum to less than P. With P ≥ 4 × the floor, digits are not forced out
+completely, and with P ≤ 4 × a typical 4-gram, letters would be hidden in digits.
+Confirmed consequence: the score depends only on the number of digits, so the values of the
+digits cannot be identified (the digits in the output are an arbitrary permutation of the
+true ones), and their positions only partly.
+Not chosen: scoring every 4-gram that contains a digit as a constant c = −15 nats (= −60 / 4).
 
 Decision: (a), The default value is P = -60;
 the additional flag option allows users to specify their own value;

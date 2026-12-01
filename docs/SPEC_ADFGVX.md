@@ -1617,60 +1617,106 @@ choice to make. None is for the teacher.
 - **QX01 (XB2)** "IoC of consecutive digram pairs": overlapping pairs `(D_k, D_{k+1})`,
   `k = 0…n−2` (provisional, §7.1), or non-overlapping pairs `(D_{2k}, D_{2k+1})`? The sources
   give neither the formula nor a measured range for this term.
+  - A: Overlapping pairs (as in the temporary version).
+  It’s worth adding a test on the fixtures: for paired L, the correct order yields a higher score than the order with the column pairs swapped.
+
 - **QX02 (XB4)** The number `k` of key lengths whose best order goes to phase 2 is not set.
   Provisional `k = 3` (a round = 18 runs). Which value?
+  - A: k = 2.
+
 - **QX03 (XA8)** The decision text says P is "large enough (prototype: −60 nats; at least
   4 × the 4-gram floor)", but 4 × the floor is −74 … −93 nats [D §1.1: floor −18.5 … −23.2],
   so −60 does not meet "at least 4 × the floor". The body uses the Decision value −60
   (flag `--digit-penalty`). Keep −60, or use 4 × the floor of each table? Also confirm the
   consequence (§8.1): digit values cannot be identified by the score, only their positions,
   and the digits test of §12.6 only records what happens.
+  - A: The wording of XA8 was corrected to confirm the consequence.
+
 - **QX04 (XA8, XB6)** How is the average per 4-gram defined for a text with digits, for
   "solved" and the language order? Provisional (§8.1): `(Σ letter-run 4-gram scores + P·digits)
   / (number of letter-run 4-grams)`. Alternatives: leave the penalty out of the average, or
   divide by `len(t) − 3`.
+  - A: (Σ + P·digits) / (len(t) − 3)
+
 - **QX05 (XB8, XC1)** What is the "clean-up" file? Provisional (§9.8): the wordninja word
   split, only with `--split-words` (off by default, [S XC1]), written to
   `plaintext_clean.txt`. Should the file exist without the flag (then with what content), and
   is the file name right?
+  - A: The file is created only with the `--split-words` option. Its name is `plaintext_words.txt`.
+
 - **QX06 (XC1)** numpy is "an optional dependency" for the phase-1 statistic. Must K27–K29 also
   run without numpy (a fallback path), or is numpy required for Opgave 3 (installed with
   `pip install .[adfgvx]`)? The infrastructure never needs it (D30).
+  - A: `numpy` is required only for `solve`;
+  it is installed via `pip install .[adfgvx]`.
+  `encrypt`, `decrypt`, `check`, and `morse` work without it (D30).
+  The tests use `importorskip`.
+  A clear error with exit code 2 is returned for `solve` without `numpy`,
+  following the example of `wordninja`.
+
 - **QX07 (XB6)** Opgave 2 has an `--exhaustive` mode (answer Q03 of [P §15]). XB6 does not
   mention it; the body does not offer it for Opgave 3. Add it (and with which group:
   language, or (candidate, language))?
+  - A: Do not add (YAGNI). This is consistent with XB6.
+
 - **QX08 (XB3, XB4)** Confirm: (a) R = 60 restarts for **every** L, also L ≤ 4 where L! ≤ 24;
   (b) a climb is first-improvement until no move of K30–K33 improves (§7.3); (c) the best
   order of a key length is the one with the highest phase-1 score, and key lengths are ranked
   by that score across different L.
+  - (a), (b), (c): Yes, for all three points.
+
 - **QX09 (XA2)** Which characters are "punctuation" (removed silently)? Provisional: Unicode
   category P* (`. , ! ? ' " - ( ) : ;` …); symbols such as `+ $ € @` and accented letters stay
   errors. Should symbols also be removed?
+  - A: P* includes `. , ! ? ' " - ( ) : ; @ # % & * / \ _`.
+  S* includes `+ < = > | ~` (Sm), `$ €` (Sc), ``^ //` `` (Sk), `°` (So).
+  S* are still considered an error.
+
 - **QX10 (XA3, XA4)** In Morse input, is whitespace only removed (provisional; then
   `-.. -..-` becomes the single unknown code `-..-..-`), or may whitespace also separate codes?
+  - A: Hybrid. If the input contains at least one `/`, only `/` is used as a separator, and spaces are removed; if there are no `/`s at all, spaces are used as separators.
+  
 - **QX11 (XA5)** Syntax of the positions input. Provisional: a separate flag `--order` with
   integers separated by commas or whitespace, next to `--keyword`. Is inner whitespace in a
   keyword (`DEUT SCH`) an error (provisional) or removed?
+  - A: Leave `--order` as it is in the temporary version.
+  Remove spaces within the keyword (DEUT SCH) and display a warning instead of an error.
+
 - **QX12 (CLAUDE.md, XA6)** Confirm the split of D20: square repair, Morse, random initial
   order and square, A-B-C keyword, equivalent-key helpers and run evaluation are
   infrastructure; K22 `column_lengths` and K38 `frequency_rank_key` (initial key) are student
   kernels (not named separately in your list, but part of "the transposition" and "the
   search for the substitution").
+  - A: D20 is the infrastructure; confirmed.
+  New rule: K23 and K24 do not use ‘reading_order’.
+
 - **QX13 (XB5)** "Initial key by frequency rank" against which reference? Provisional: the
   CT2 1-gram table of the run's language (A–Z, renormalised), digits 0–9 after the letters,
   ties as D28.
+  - A: Confirmed. 1-gram table of the startup language (CT2, A–Z, renormalized), numbers following letters
+
 - **QX14 (XB4, XB6)** `M = 60` counts runs over all (candidate, language) pairs, so with
   `k = 3` there are 3 full rounds of 18 and a partial fourth round of 6 runs (the first
   candidate in all languages). Correct, or should M count full rounds, or be a multiple of
   `k × 6`?
+  - A: k = 2, so QX02: 60 = 5 full rounds of 12, and each round consists of exactly one batch across 12 workers
+  
 - **QX15 (XC4)** [S XC4 (b)] puts "the columnar transposition and its search" in
   `src/common/`. Confirm that the phase-1 statistic (K27–K29) stays in `src/adfgvx/` and that
   the additions and changed files of §3.2–§3.4 (including the edit of `tests/test_guard.py`)
   are approved.
+  - A: Confirmed.
+
 - **QX16 (XA4)** With "(b) with a warning", every run on the Opgave 3 file prints
   `Warning: removed 1 empty Morse token(s)` (its final `/`, [M §7]), as [S XD11] expects for
   test input. Intended for the real file too, or should a single final `/` be accepted
   silently?
+  - A: Treat a single final `/` as a terminator and accept it silently.
+  Issue warnings only for `//`, a leading `/`, and spaces.
+  Trap XD11 still issues a warning in this case because it contains `//` and spaces.
+
 - **QX17 (XB8)** Cells of the square for digrams that do not occur in the ciphertext (and the
   ten digit cells, §8.1) are undetermined. Show the square as found (provisional), or mark
   those cells (for example `·`) on screen and list them in `key.json`?
+  - A: Hybrid: `square.key` remains unchanged; undefined cells are marked in the table on the screen;
+  in `key.json`, there are separate lists named `unused_digrams` and `digit_cells`.
