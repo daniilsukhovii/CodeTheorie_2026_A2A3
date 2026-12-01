@@ -324,7 +324,7 @@ Decision: (a)
 ***
 ## XA4 — Validating the ciphertext
 
-Date: 2026-11-30
+Date: 2026-11-30; changed 2026-12-01 (SPEC_ADFGVX QX16)
 
 Who: Daniil Sukhovii
 
@@ -340,6 +340,14 @@ warning; an unknown code, a foreign letter or an odd length is an error (lowest 
 (c) As (b), but an odd length is repaired by dropping the last letter, with a warning.
 
 Decision: (b) with a warning; an unknown code, a foreign letter or an odd length is an error.
+
+Note (2026-12-01, answer QX16 of docs/SPEC_ADFGVX.md §16): Treat a single final `/` as a
+terminator and accept it silently. Issue warnings only for `//`, a leading `/`, and spaces.
+Trap XD11 still issues a warning in this case because it contains `//` and spaces.
+
+Note (2026-12-01, decision E2 of prompts/07_adfgvx_infrastructure.md): leading and trailing
+whitespace of a Morse input is ignored silently in both modes; whitespace inside the input
+gives the warning.
 
 ***
 ## XA5 — Form of the transposition key
