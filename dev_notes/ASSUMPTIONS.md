@@ -441,6 +441,9 @@ the additional flag option allows users to specify their own value;
 this is intended for cases where the assumed penalty value is incorrect.
 
 Note (2026-12-02, decision S05 of dev_notes/DECISIONS.md): changed from (a) to (b); see S05.
+Note (2026-12-02, decision S06 of dev_notes/DECISIONS.md): the penalty stays part of (b) with
+the default P = −60 again; it does not steer the search but separates runs of different
+candidates; see S06.
 
 ***
 ## XA9 — Padding

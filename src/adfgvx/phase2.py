@@ -232,7 +232,7 @@ def symbol_score(text: str, table: NGramTable, digit_penalty: float) -> float:
     Contract
         text          : candidate plaintext over SYMBOLS = A–Z 0–9 (any length, may be "").
         table         : the 4-gram NGramTable of one language (A–Z only, no digits).
-        digit_penalty : P ≤ 0, nats per digit (default 0 since decision S05, flag
+        digit_penalty : P ≤ 0, nats per digit (default −60, decision S06, flag
                         --digit-penalty).
         returns       : Σ_r ngram_score(R_r, table) + P · #digits(text), where R_1 … R_m
                         are the MAXIMAL runs of letters of text (digits separate runs and
@@ -265,7 +265,9 @@ def symbol_score(text: str, table: NGramTable, digit_penalty: float) -> float:
         - The digit rule [S XA8 (b)], decision S05: K37 never puts a digit on a letter
           digram (K42), so inside one run the number of digit POSITIONS is fixed by the
           text and P · #digits is the same constant for every key: P no longer steers the
-          search (default 0). The old window ≈ −80 < P < −40 of XA8 (a) no longer applies.
+          search. It still matters between runs of different candidates (decision S06):
+          with P = 0 a wrong order full of digits outscored the right one, hence the
+          default −60. The old window ≈ −80 < P < −40 of XA8 (a) no longer applies.
         - Units: natural log, SUM over the whole text (≈ 1 730 4-grams for Opgave 3) —
           unlike the 600-letter sum of Playfair. Do not average here (K40 does).
         - Speed (SPEC_ADFGVX §13.1): K41 calls this ≈ 60 000 times per run; keep the text
@@ -346,7 +348,7 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
                        cells K37 moves.
         rng          : explicit random.Random of this run (derived seed, SPEC_ADFGVX §9.2).
         params       : Phase2Params(t0, t_step, iterations_per_step, digit_penalty);
-                       defaults 20.0, 0.2, 600, 0.0 (decision S05).
+                       defaults 20.0, 0.2, 600, −60.0 (decisions S05, S06).
         on_step      : passed through to anneal (progress with -v).
         returns      : the AnnealResult of K18 anneal run with
                          state    = substitution key (36-symbol string), initial_key;
@@ -379,8 +381,8 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
           letter_digrams=letters). Do not change K18 (shared with Opgave 2).
         - With S05 the digit term P · #digits of K39 is the same for every key of the run
           (the digit cells are fixed by the text), so P does not steer the search; it only
-          shifts the score. The default P = 0 leaves the score of a text without digits
-          unchanged.
+          shifts the score. Across runs it does not (decision S06): K40 must penalise the
+          digits of a wrong candidate, so the default is P = −60.
         - Temperature scale: T is in nats of a ≈ 1 730-term SUM; one swap typically changes
           the sum by tens to hundreds of nats; T = 20 → 0.2 [S XB5]. If you change the log
           base, use the average, or score fewer symbols, t0 and t_step must change too

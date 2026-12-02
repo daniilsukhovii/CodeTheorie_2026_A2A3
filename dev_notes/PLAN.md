@@ -39,8 +39,8 @@ ASSUMPTIONS.md XA–XC + TRAPCASES.md XD (student) ─► prompt 06 ─► docs/
         ─► student review, answers its open questions
         ─► prompt 07 ─► infrastructure + kernel stubs + tests (agent)
         ─► student implements kernels (no AI code) ─► tests green ─► solve Opgave 3 (student)
-        ─► prompt 08 verification (fresh session) ─► prompt 09 audit (fresh session)
-        ─► prompt 10 fixes (agent: infrastructure only; student: kernels) ─► report
+        ─► prompt 10 verification (fresh session) ─► prompt 11 audit (fresh session)
+        ─► prompt 12 fixes (agent: infrastructure only; student: kernels) ─► report
 ```
 
 - The **student** decides (ASSUMPTIONS, DECISIONS) and writes all cryptanalysis code. The
@@ -98,8 +98,8 @@ Hours are the student's own time; the **kernel hours** (rows K1–K3) are the co
 | K2 | Fri 4 Dec | Phase-1 score, order mutations, phase-1 search | synthetic transpositions found | 2–2.5 |
 | K3 | Sat 5 Dec | Substitution mutation, digit rule, phase-2 search | synthetic messages solved | 1–1.5 |
 | S | Sun 6 Dec | Solve Opgave 3 (student runs `solve`); save the screen summary | result folder | 0.5 |
-| P3 | Sun 6 Dec | **Prompt 08** verification (fresh session) | verification report | 0.5 |
-| P4 | Mon 7 Dec | **Prompt 09** audit → **prompt 10** fixes; student fixes kernel findings | audit + fixes | 1 |
+| P3 | Sun 6 Dec | **Prompt 10** verification (fresh session) | verification report | 0.5 |
+| P4 | Mon 7 Dec | **Prompt 11** audit → **prompt 12** fixes; student fixes kernel findings | audit + fixes | 1 |
 | P5 | Mon 7 Dec | Report (≤ 2 pages), final README | report | 2 |
 | — | Tue 8 Dec | Buffer; submit | | |
 
@@ -149,9 +149,9 @@ Hours are the student's own time; the **kernel hours** (rows K1–K3) are the co
 
 | File | Session | Purpose | Key constraints |
 |---|---|---|---|
-| `prompts/08_adfgvx_verification.md` | fresh, no history | Verify the Opgave 3 result: the order is a permutation of 1…L with L ≤ 10, the square a permutation of the 36 symbols, re-encryption gives the ciphertext exactly, the score is in the real-text range, the run is reproducible from its seed | reports, does not fix |
-| `prompts/09_adfgvx_audit.md` | fresh, no history | Audit Opgave 3 and the shared package against SPEC_ADFGVX.md, ADFGVX_MODEL.md and CLAUDE.md; findings AUD-n with severity | reports only |
-| `prompts/10_adfgvx_audit_fixes.md` | normal | Fix accepted findings in infrastructure; list kernel findings for the student | must not touch kernel bodies |
+| `prompts/10_adfgvx_verification.md` | fresh, no history | Verify the Opgave 3 result: the order is a permutation of 1…L with L ≤ 10, the square a permutation of the 36 symbols, re-encryption gives the ciphertext exactly, the score is in the real-text range, the run is reproducible from its seed | reports, does not fix |
+| `prompts/11_adfgvx_audit.md` | fresh, no history | Audit Opgave 3 and the shared package against SPEC_ADFGVX.md, ADFGVX_MODEL.md and CLAUDE.md; findings AUD3-n with severity | reports only |
+| `prompts/12_adfgvx_audit_fixes.md` | normal | Fix accepted findings in infrastructure; list kernel findings for the student | must not touch kernel bodies |
 
 ## 9. Risks and mitigations
 

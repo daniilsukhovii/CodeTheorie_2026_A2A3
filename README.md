@@ -3,9 +3,8 @@
 Programming assignment of the course Codetheorie (University of Antwerp). This
 repository solves **Opgave 2**: a ciphertext-only attack on a Playfair cipher (5 × 5
 square, I = J) by simulated annealing with 4-gram language scores for six languages
-(nl, en, de, fr, es, it). The shared package `src/common/` is meant to be reused
-for Opgaven 1, 3 and 4. **Opgave 3** (ADFGVX) is in `src/adfgvx/`; see the section
-"Opgave 3 (ADFGVX)" at the end.
+(nl, en, de, fr, es, it). It also solves **Opgave 3** (ADFGVX, `src/adfgvx/`; see the
+section "Opgave 3 (ADFGVX)" at the end). The shared package `src/common/` is used by both.
 
 Documents: `docs/SPEC.md` (specification), `dev_notes/ASSUMPTIONS.md` (student decisions),
 `dev_notes/TRAPCASES.md` (trap cases), `docs/PLAYFAIR_MODEL.md` (the cipher),
@@ -166,13 +165,36 @@ the digrams + IoC of consecutive digram pairs, greedy hill climbing with restart
 finds the square per language by simulated annealing with 4-gram scores. Documents:
 `docs/SPEC_ADFGVX.md` (specification), `docs/ADFGVX_MODEL.md` (the cipher),
 `dev_notes/ASSUMPTIONS.md` XA1–XC5, `dev_notes/TRAPCASES.md` XD1–XD15,
-`dev_notes/DECISIONS.md` D15–D35.
+`dev_notes/DECISIONS.md` D15–D39 and S05–S06.
 
-> **Status (2026-12-01).** The infrastructure (Morse and letter input, validation, CLI,
-> orchestration over processes, result files, tests, benchmark) is written. The 21 student
-> kernels K21–K41 are **not written yet**: they are stubs that raise
-> `NotImplementedError`, so `encrypt`, `decrypt` and `solve` stop with exit 5 naming the
-> first missing kernel. `check` and `morse` work already. Opgave 3 is not solved yet.
+> **Status (2026-12-02).** All 22 student kernels K21–K42 (functions marked
+> `# STUDENT KERNEL`, list in `docs/SPEC_ADFGVX.md` §1) are written by the student. The
+> program works: `encrypt`, `decrypt`, `check`, `morse` and `solve` run as described below,
+> and Opgave 3 is solved (see "Result of Opgave 3"). Where AI generated code
+> (infrastructure, tests, documentation) is recorded in `AI_USAGE.md`.
+
+### Result of Opgave 3
+
+The result is the folder `results/adfgvx-solve-20240228/` (`results/` is git-ignored; the
+folder is kept on the development machine). It was produced by
+
+```bash
+python -m src.adfgvx solve assignment/03-OPGAVE-adfgvx.txt --seed 20240228 \
+    --out results/adfgvx-solve-20240228
+```
+
+(seed 20240228 as for Opgave 2, all defaults). Language found: `fr`, solved in round 0
+(average −9.07 nats per 4-gram position). Transposition key: L = 7, positions
+`2 4 1 6 5 3 7` (as a keyword of A, B, C, …: `BDAFECG`). The plaintext (1 733 symbols, no
+digits) is the "Appel du 18 juin" of Charles de Gaulle (1940). Only 24 of the 36 digrams
+occur in the ciphertext (the text uses 24 letters: no K, no W, no digit), so the square is
+determined on those 24 cells only; the other 12 cells (marked `?`) can hold K, W and 0–9 in
+any order without changing the ciphertext. Verify the folder (re-encryption of
+`plaintext.txt` with the key found gives the ciphertext back) with
+
+```bash
+python -m src.adfgvx check assignment/03-OPGAVE-adfgvx.txt --result results/adfgvx-solve-20240228
+```
 
 ### Install
 
@@ -244,22 +266,20 @@ is shown as a letter, decision S05).
 ### Test
 
 ```bash
-pytest -m "not kernel"                     # infrastructure only — green now
+pytest -m "not kernel"                     # infrastructure only
 pytest -m "kernel and not slow" tests/adfgvx tests/common/test_transposition.py tests/common/test_order_search.py
 pytest -m "kernel and slow" tests/adfgvx   # synthetic phase-1 and end-to-end solves (long)
 ruff check .
 ```
 
-Until the kernels exist, the Opgave 3 kernel tests fail only with
-`NotImplementedError: student kernel: …`. Kernel tests name the SPEC_ADFGVX section they
-check; trap-case tests cite `[S XD#]`. Tests that call K27–K29 or run `solve` with the real
+Kernel tests name the SPEC_ADFGVX section they check; trap-case tests cite `[S XD#]`. Tests that call K27–K29 or run `solve` with the real
 kernels are skipped without numpy (`pytest.importorskip`).
 
-Recommended order for writing the kernels (SPEC_ADFGVX §1; `src/kernels.py`,
-`ADFGVX_KERNELS`): K21–K24 `src/common/transposition.py`, K25–K26 `src/adfgvx/square.py`,
-K27–K29 `src/adfgvx/phase1.py`, K30–K35 `src/common/order_search.py`, K36–K41
-`src/adfgvx/phase2.py`. Each stub's docstring holds the contract, invariants, pseudocode,
-hints and references.
+Where the kernels are (SPEC_ADFGVX §1; `src/kernels.py`, `ADFGVX_KERNELS`): K21–K24
+`src/common/transposition.py`, K25–K26 `src/adfgvx/square.py`, K27–K29
+`src/adfgvx/phase1.py`, K30–K35 `src/common/order_search.py`, K36–K42
+`src/adfgvx/phase2.py` (K42 is used by K37 and K41, decision S05). Each kernel's docstring
+holds the contract, invariants, pseudocode, hints and references.
 
 ### Benchmark
 
@@ -277,9 +297,14 @@ ciphertext (L = 10), never the Opgave 3 file. Results: table on stdout and
 
 ### Expected runtime
 
-Not measured yet (the kernels are not written). The planning prototype
-(docs/ADFGVX_MODEL.md §8, SPEC_ADFGVX §13.3) suggests, with 12 workers: phase 1 ≈ 8–20 s,
-one phase-2 run ≈ 12–25 s, a full solve ≈ 20–45 s when round 0 is solved and
-≈ 70–145 s (≈ 2.5 min) when no run is solved (5 rounds), far below the 20-minute target;
-with 1 worker the worst case is ≈ 12–25 min. Replace these estimates with the benchmark
-results once the kernels exist.
+Measured on the development machine (12 logical CPUs, Python 3.14), from the `timing` of
+the result's `key.json`:
+
+| What | Runs | Wall time | Source |
+|---|---|---|---|
+| `solve` of Opgave 3, best case (solved in round 0) | 600 climbs + 12 | ≈ 14 s (14.0 s: phase 1 6.5 s, phase 2 6.4 s; one run ≈ 3.6 s) | `results/adfgvx-solve-20240228/` |
+
+The worst case (no run solved: 5 rounds, 60 runs) is not measured; with the measured round
+time it is ≈ 6.5 s + 5 × 6.4 s ≈ 40 s at 12 workers, far below the 20-minute target. The
+planning prototype (docs/ADFGVX_MODEL.md §8, SPEC_ADFGVX §13.3) was slower (one phase-2
+run ≈ 12–25 s). For other machines run the benchmark above.

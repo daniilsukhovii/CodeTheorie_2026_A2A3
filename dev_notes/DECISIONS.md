@@ -656,35 +656,6 @@ student.
 Decision: accepted
 
 ***
-## S06 — Digit penalty −60 again: P separates the runs of different candidates (amends S05)
-
-Phase: Opgave 3, kernel implementation, after decision S05
-
-Date: 2026-12-02
-
-Who: Daniil Sukhovii
-
-How found: after S05, `pytest tests/adfgvx` gave 3 failures, `test_end_to_end[6]`, `[9]` and
-`test_even_key_length`: exit 0 ("solved"), but `plaintext.txt` was garbage with digits. In
-`runs.csv` of `[6]` the right candidate (L = 6, it) had −9.38 with 0 digits, the wrong one
-(L = 9) −9.19 … −9.54 in all six languages with 218 digits (12.6 %), all "solved".
-
-Analysis: S05 is right that P does not steer the search (constant within a run), but wrong
-that P = 0 is harmless: `full_avg` also ranks runs of different candidates and decides
-"solved". A wrong order gives all 36 digrams, so 10 digit symbols and ≈ 12–15 % digits. K40
-divides by all len − 3 positions, but with P = 0 the ≈ 40 % of the windows that hold a digit
-add 0 nats, so the average rises from ≈ −15.7 per scored 4-gram to ≈ −9.2 per position,
-better than the right text. Changing the denominator of K40 (QX04) was rejected: it changes
-a kernel and still rewards a text that is mostly digits.
-
-Change: `DIGIT_PENALTY = −60.0` (as before S05, answer QX03); S05 (letter digrams) stays.
-Measured: wrong candidates fall to ≈ −16.5 … −17.4 (not solved), the right runs keep the same
-key and the same score when they have no digits; `pytest tests/adfgvx`: 289 passed. SPEC,
-README and the default test updated; D27 and D39 amended.
-
-Decision: accepted
-
-***
 ## D36 — K42 `letter_digrams` registered last, implemented before K37 and K41
 
 Phase: SPEC_ADFGVX.md §14 (agent design decisions), within decision S05 (prompts/09_adfgvx_digit_rule.md)
@@ -738,6 +709,8 @@ Who: agent (Claude Code), to be approved by the student
 Analysis: S05: P no longer influences the search, its default becomes 0, `--digit-penalty` stays
 
 Change: `DIGIT_PENALTY = 0.0` (config, CLI help, README, SPEC_ADFGVX.md §4.1, §8.1, §11); the check `P ≤ 0` (D27) and the `digit_penalty` field of `key.json`, the `digits` column of `runs.csv` are unchanged; the K39/K40 value tests and the preflight keep an explicit `P = −60`, because they test the formula of K39, not the default
+
+Note (2026-12-02): the default was changed back to −60.0 by decision S06.
 
 Decision: accepted
 ***

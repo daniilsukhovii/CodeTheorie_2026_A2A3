@@ -1883,7 +1883,7 @@ freedom left by decision S05 (2026-12-02); D27 is amended by S05.
 | XA5 | keyword or positions in; positions + A-B-C keyword out; lower case accepted with a warning; inner whitespace of a keyword removed with a warning (answer QX11) | §3.2.1, §10.3, §11.2, §12.9 XD6–XD7, §12.10, QX11, D23 |
 | XA6 | square repair as D12; lower case → upper with a warning | §10.4, §12.9 XD8, QX12 |
 | XA7 | one phase-2 search per language, keep the best, display all (as A5) | §6, §9.4, §9.6, §11.2 |
-| XA8 | (b) since decision S05: the min(n, 26) most frequent digrams (K42) always hold letters, K37 never puts a digit on them; a digit breaks the 4-gram chain, penalty P = 0 default (constant in a run), flag; digit values not identifiable; average = K39 / (len − 3) | §1, §4.1, §4.6, §6, §8.1, §8.3–8.5, §9.10, §11.1, §11.2, §12.6, §13.1, QX03, QX04, S05, D26, D27, D28, D36–D39 |
+| XA8 | (b) since decision S05: the min(n, 26) most frequent digrams (K42) always hold letters, K37 never puts a digit on them; a digit breaks the 4-gram chain, penalty P = −60 default (constant in a run, separates the runs of different candidates, decision S06), flag; digit values not identifiable; average = K39 / (len − 3) | §1, §4.1, §4.6, §6, §8.1, §8.3–8.5, §9.10, §11.1, §11.2, §12.6, §13.1, QX03, QX04, S05, S06, D26, D27, D28, D36–D39 |
 | XA9 | no padding model | §5.1, §5.5 |
 | XB1 | two phases | §1, §7, §8 |
 | XB2 | IoC of digrams + λ·IoC of overlapping digram pairs, λ = 1; true order beats the K32 block exchange, ties with the equivalent order (answer QX01, clarification C1) | §7.1, §12.4, QX01, C1 |
@@ -1920,7 +1920,7 @@ freedom left by decision S05 (2026-12-02); D27 is amended by S05.
 |---|---|---|
 | QX01, C1 | overlapping digram pairs; fixture test: true order > K32 block exchange, = equivalent order | §7.1, §12.4 |
 | QX02 | k = 2 | §4.1, §7.5, §9.4, §9.6, §11.1, §11.2, §12.7, §12.10, §13.3, D19 |
-| QX03 | P = −60 default, flag; window of XA8; consequence confirmed — default and window replaced by decision S05 (P = 0), consequence still valid | §4.1, §8.1, §12.6, D27 |
+| QX03 | P = −60 default, flag; window of XA8; consequence confirmed — window replaced by decision S05 (default briefly 0); default −60 again by decision S06; consequence still valid | §4.1, §8.1, §12.6, D27 |
 | S05 (decision, 2026-12-02) | XA8 (a) → (b): letter digrams K42; K37 restricted; K41 passes them; K38 unchanged; P default 0 | §1, §2.1, §3.3, §4.1, §4.6, §6, §8.1, §8.3–8.5, §9.10, §11.1, §11.2, §12.6, §12.7, §12.10, §13.1, §13.4, §14 (D27, D36–D39) |
 | QX04 | K40 = K39 / (len − 3); ValueError for len < 4 | §1, §4.1, §4.9, §6, §8.1, §8.2, §8.6, §9.1, §9.5, §9.6, §11.2, §12.6, D26, D28 |
 | QX05 | `plaintext_words.txt`, only with `--split-words` | §9.8, §11.2, §12.9 XD14, §12.10 |
