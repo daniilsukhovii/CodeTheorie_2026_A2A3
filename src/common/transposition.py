@@ -11,7 +11,7 @@ keyword ``OSYMANDIAS`` gives ``(7, 8, 10, 5, 1, 6, 3, 4, 2, 9)``.
 Infrastructure here (D20): :func:`is_positions`, :func:`positions_to_abc_keyword`,
 :func:`reading_order` (for messages only; the kernels K23/K24 do not use it, answer QX12).
 """
-
+import copy
 from collections.abc import Sequence
 from typing import Final
 
@@ -110,7 +110,19 @@ def keyword_positions(keyword: str) -> Positions:
     (pp. 25–26); SPEC_ADFGVX.md §3.2.1, §5.4, §12.1; ASSUMPTIONS.md XA5, TRAPCASES.md XD2,
     XD5, XD13.
     """
-    raise NotImplementedError("student kernel: keyword_positions")
+
+    l = len(keyword)
+
+    pairs = [(keyword[i], i) for i in range(0, l)]
+
+    sorted_ = sorted(pairs)
+
+    p = [0] * l
+
+    for rank, (letter, j) in enumerate(sorted_, start=1):
+        p[j] = rank
+
+    return tuple(p)
 
 
 # STUDENT KERNEL
@@ -153,7 +165,12 @@ def column_lengths(n: int, length: int) -> tuple[int, ...]:
     References: docs/ADFGVX_MODEL.md §4 ("Column lengths"), §5 step 1; course notes [N]
     pp. 24–25; SPEC_ADFGVX.md §3.2.1, §5.5, §12.1; ASSUMPTIONS.md XA9.
     """
-    raise NotImplementedError("student kernel: column_lengths")
+    if n < 0 or length < 1:
+        raise ValueError("n must be non-negative")
+    q = n // length
+    r = n % length
+
+    return tuple(q + 1 if j < r else q for j in range(length))
 
 
 # STUDENT KERNEL
@@ -210,7 +227,19 @@ def transpose(text: str, positions: Sequence[int]) -> str:
     Ex. 1.7 (pp. 25–26), Ex. 1.8 (p. 26); SPEC_ADFGVX.md §3.2.1, §5.6, §12.2;
     TRAPCASES.md XD2, XD5.
     """
-    raise NotImplementedError("student kernel: transpose")
+    l = len(positions)
+    sigma = [0] * l
+
+    for j in range(l):
+        sigma[positions[j] - 1] = j
+
+    out = []
+
+    for k in range(l):
+        j = sigma[k]
+        out.append(text[j::l])
+
+    return "".join(out)
 
 
 # STUDENT KERNEL
@@ -261,4 +290,26 @@ def untranspose(text: str, positions: Sequence[int]) -> str:
     References: docs/ADFGVX_MODEL.md §5 steps 1–2 and "Properties", §6; course notes [N]
     pp. 24–26; SPEC_ADFGVX.md §3.2.1, §5.5, §5.6, §12.2–12.3.
     """
-    raise NotImplementedError("student kernel: untranspose")
+    l = len(positions)
+    n = len(text)
+    lengths = column_lengths(n, l)
+    sigma = [0] * l
+    for j in range(l):
+        sigma[positions[j] - 1] = j
+
+    columns = [""] * l
+    start = 0
+
+    for k in range(l):
+        j = sigma[k]
+        columns[j] = text[start:start + lengths[j]]
+        start += lengths[j]
+
+    result = [""] * n
+
+    for j in range(l):
+        for row in range(lengths[j]):
+            result[row * l + j] = columns[j][row]
+    return "".join(result)
+
+
