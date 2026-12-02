@@ -192,7 +192,24 @@ def polybius_encode(plaintext: str, square: str) -> str:
     (history), Ex. 1.8 (p. 26); SPEC_ADFGVX.md §4.2, §5.3, §12.3; ASSUMPTIONS.md XA2;
     TRAPCASES.md XD1.
     """
-    raise NotImplementedError("student kernel: polybius_encode")
+
+    if not is_square(square):
+        raise ValueError("invalid Polybius square")
+
+    where = {c: i for i, c in enumerate(square)}
+    out: list[str] = []
+
+    for c in plaintext:
+
+        if c not in where:
+            raise ValueError(f"invalid plaintext symbol: {c!r}")
+
+        n = where[c]
+
+        out.append(LABELS[n // 6])
+        out.append(LABELS[n % 6])
+
+    return "".join(out)
 
 
 # STUDENT KERNEL
@@ -237,4 +254,24 @@ def polybius_decode(intermediate: str, square: str) -> str:
     References: docs/ADFGVX_MODEL.md §2, §5 step 3, §6; course notes [N] Ex. 1.8 (p. 26);
     SPEC_ADFGVX.md §4.2, §5.3, §12.3; TRAPCASES.md XD11, XD13.
     """
-    raise NotImplementedError("student kernel: polybius_decode")
+
+
+    if len(intermediate) % 2 != 0:
+        raise ValueError(f"invalid intermediate symbol: {intermediate!r}")
+
+    if not is_square(square):
+        raise ValueError("invalid Polybius square")
+
+    out = []
+    for k in range(0, len(intermediate), 2):
+        a = intermediate[k]
+        b = intermediate[k + 1]
+
+        if a not in LABELS or b not in LABELS:
+            raise ValueError(f"invalid intermediate symbol: {a!r}, {b!r}")
+
+        d = 6 * LABELS.index(a) + LABELS.index(b)
+
+        out.append(square[d])
+
+    return "".join(out)
