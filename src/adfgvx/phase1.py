@@ -14,7 +14,8 @@ without numpy.
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from src.adfgvx.config import KEY_LENGTHS, PAIR_WEIGHT, RESTARTS
+from common.transposition import untranspose
+from src.adfgvx.config import KEY_LENGTHS, PAIR_WEIGHT, RESTARTS, LABELS
 
 __all__ = ["Phase1Params", "digram_ioc", "digram_pair_ioc", "transposition_score"]
 
@@ -76,7 +77,23 @@ def digram_ioc(intermediate: str) -> float:
     docs/ADFGVX_MODEL.md §8; course notes [N] p. 17 (frequency analysis of a
     monoalphabetic substitution).
     """
-    raise NotImplementedError("student kernel: digram_ioc")
+    if len(intermediate) % 2 != 0:
+        raise ValueError("intermediate length must be even")
+
+    n = len(intermediate) // 2
+    if n < 2:
+        return 0.0
+
+    counts = [0] * 36
+
+    for k in range(n):
+        d = 6 * LABELS.index(intermediate[2 * k]) + LABELS.index(intermediate[2 * k + 1])
+        counts[d] = counts[d] + 1
+
+    numerator = sum(count * (count - 1) for count in counts)
+    denominator = n * (n - 1)
+
+    return numerator / denominator
 
 
 # STUDENT KERNEL
@@ -122,7 +139,28 @@ def digram_pair_ioc(intermediate: str) -> float:
     References: SPEC_ADFGVX.md §4.5, §7.1 (answer QX01), §12.4; ASSUMPTIONS.md XB2;
     docs/ADFGVX_MODEL.md §8; course notes [N] p. 17.
     """
-    raise NotImplementedError("student kernel: digram_pair_ioc")
+    if len(intermediate) % 2 != 0:
+        raise ValueError("intermediate length must be even")
+    n = len(intermediate) // 2
+    pairs = n - 1
+    if pairs < 2:
+        return 0.0
+
+    digrams = [
+        6 * LABELS.index(intermediate[2 * k])
+        + LABELS.index(intermediate[2 * k + 1])
+        for k in range(n)
+    ]
+
+    counts = [0] * 1296
+    for k in range(n-1):
+        idx = 36 * digrams[k] + digrams[k + 1]
+        counts[idx] += 1
+
+    numerator = sum(count * (count - 1) for count in counts)
+    denominator = pairs * (pairs - 1)
+
+    return numerator / denominator
 
 
 # STUDENT KERNEL
@@ -170,4 +208,5 @@ def transposition_score(ciphertext: str, positions: Sequence[int],
     XC1; docs/ADFGVX_MODEL.md §5 ("Equivalent keys"), §8; course notes [N] p. 17,
     pp. 24–26.
     """
-    raise NotImplementedError("student kernel: transposition_score")
+    m = untranspose(ciphertext, positions)
+    return digram_ioc(m) + pair_weight * digram_pair_ioc(m)
