@@ -11,7 +11,7 @@ keyword ``OSYMANDIAS`` gives ``(7, 8, 10, 5, 1, 6, 3, 4, 2, 9)``.
 Infrastructure here (D20): :func:`is_positions`, :func:`positions_to_abc_keyword`,
 :func:`reading_order` (for messages only; the kernels K23/K24 do not use it, answer QX12).
 """
-import copy
+
 from collections.abc import Sequence
 from typing import Final
 
@@ -111,15 +111,15 @@ def keyword_positions(keyword: str) -> Positions:
     XD5, XD13.
     """
 
-    l = len(keyword)
+    length = len(keyword)
 
-    pairs = [(keyword[i], i) for i in range(0, l)]
+    pairs = [(keyword[i], i) for i in range(0, length)]
 
     sorted_ = sorted(pairs)
 
-    p = [0] * l
+    p = [0] * length
 
-    for rank, (letter, j) in enumerate(sorted_, start=1):
+    for rank, (_letter, j) in enumerate(sorted_, start=1):
         p[j] = rank
 
     return tuple(p)
@@ -227,17 +227,17 @@ def transpose(text: str, positions: Sequence[int]) -> str:
     Ex. 1.7 (pp. 25–26), Ex. 1.8 (p. 26); SPEC_ADFGVX.md §3.2.1, §5.6, §12.2;
     TRAPCASES.md XD2, XD5.
     """
-    l = len(positions)
-    sigma = [0] * l
+    length = len(positions)
+    sigma = [0] * length
 
-    for j in range(l):
+    for j in range(length):
         sigma[positions[j] - 1] = j
 
     out = []
 
-    for k in range(l):
+    for k in range(length):
         j = sigma[k]
-        out.append(text[j::l])
+        out.append(text[j::length])
 
     return "".join(out)
 
@@ -290,25 +290,25 @@ def untranspose(text: str, positions: Sequence[int]) -> str:
     References: docs/ADFGVX_MODEL.md §5 steps 1–2 and "Properties", §6; course notes [N]
     pp. 24–26; SPEC_ADFGVX.md §3.2.1, §5.5, §5.6, §12.2–12.3.
     """
-    l = len(positions)
+    length = len(positions)
     n = len(text)
-    lengths = column_lengths(n, l)
-    sigma = [0] * l
-    for j in range(l):
+    lengths = column_lengths(n, length)
+    sigma = [0] * length
+    for j in range(length):
         sigma[positions[j] - 1] = j
 
-    columns = [""] * l
+    columns = [""] * length
     start = 0
 
-    for k in range(l):
+    for k in range(length):
         j = sigma[k]
         columns[j] = text[start:start + lengths[j]]
         start += lengths[j]
 
     result = [""] * n
 
-    for j in range(l):
-        result[j::l] = columns[j]      # стовпець j займає позиції j, j+l, j+2l, …
+    for j in range(length):
+        result[j::length] = columns[j]      # column j occupies positions j, j+l, j+2l, …
     return "".join(result)
 
 

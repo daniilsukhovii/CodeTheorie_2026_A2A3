@@ -6,7 +6,7 @@ An order is a position tuple (:mod:`src.common.transposition`), indexed by GRID 
 
 Infrastructure here (D20): :class:`ClimbResult`, :func:`random_positions`.
 """
-import copy
+
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -67,8 +67,8 @@ def swap_two_columns(p: Positions, i: int, j: int) -> Positions:
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3;
     docs/ADFGVX_MODEL.md §8 (moves of the prototype).
     """
-    l = len(p)
-    if not (0 <= i < l and 0 <= j < l and i != j):
+    length = len(p)
+    if not (0 <= i < length and 0 <= j < length and i != j):
         raise ValueError("index out of range")
     q = list(p)
     q[i], q[j] = q[j], q[i]
@@ -108,8 +108,8 @@ def move_one_column(p: Positions, i: int, j: int) -> Positions:
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3.
     """
 
-    l = len(p)
-    if not (0 <= i < l and 0 <= j < l and i != j):
+    length = len(p)
+    if not (0 <= i < length and 0 <= j < length and i != j):
         raise ValueError("index out of range")
 
     rest = list(p)
@@ -157,8 +157,8 @@ def swap_column_blocks(p: Positions, i: int) -> Positions:
     ASSUMPTIONS.md XB2, XB3; docs/ADFGVX_MODEL.md §8.
     """
 
-    l = len(p)
-    if not (0 <= i <= l - 4):
+    length = len(p)
+    if not (0 <= i <= length - 4):
         raise ValueError("index out of range")
 
     q = list(p)
@@ -201,8 +201,8 @@ def move_column_block(p: Positions, i: int, j: int) -> Positions:
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3;
     docs/ADFGVX_MODEL.md §8.
     """
-    l = len(p)
-    if not (0 <= i <= l -2 and 0 <= j <= l -2 and i != j):
+    length = len(p)
+    if not (0 <= i <= length -2 and 0 <= j <= length -2 and i != j):
         raise ValueError("index out of range")
     rest = list(p)
     block = (rest.pop(i), rest.pop(i))
@@ -252,7 +252,7 @@ def order_neighbours(p: Positions, rng: random.Random) -> list[Positions]:
     References: SPEC_ADFGVX.md §3.2.2, §7.2, §12.5; ASSUMPTIONS.md XB3.
 
     """
-    l = len(p)
+    length = len(p)
     seen = set()
     result = []
     def add_neighbour(q: Positions) -> None:
@@ -261,22 +261,22 @@ def order_neighbours(p: Positions, rng: random.Random) -> list[Positions]:
             result.append(q)
 
     # K30: swap two columns
-    for i in range(l):
-        for j in range(i + 1, l):
+    for i in range(length):
+        for j in range(i + 1, length):
             add_neighbour(swap_two_columns(p, i, j))
     # K31: move one column
-    for i in range(l):
-        for j in range(l):
+    for i in range(length):
+        for j in range(length):
             if i != j:
                 add_neighbour(move_one_column(p, i, j))
 
     # K32: swap_column_blocks
-    for i in range(l - 3):
+    for i in range(length - 3):
         add_neighbour(swap_column_blocks(p, i))
 
     # K33: move_column_block
-    for i in range(l - 1):
-        for j in range(l - 1):
+    for i in range(length - 1):
+        for j in range(length - 1):
             if i != j:
                 add_neighbour(move_column_block(p, i, j))
 

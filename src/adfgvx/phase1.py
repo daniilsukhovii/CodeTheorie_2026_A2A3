@@ -10,13 +10,13 @@ numpy MAY be used inside K27-K29, imported inside the function body, never at mo
 level (D30, answer QX06): ``encrypt``, ``decrypt``, ``check`` and ``morse`` must run
 without numpy.
 """
-
+import itertools
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from src.adfgvx.config import KEY_LENGTHS, PAIR_WEIGHT, RESTARTS
 from src.common.transposition import untranspose
-from src.adfgvx.config import KEY_LENGTHS, PAIR_WEIGHT, RESTARTS, LABELS
 
 __all__ = ["Phase1Params", "digram_ioc", "digram_pair_ioc", "transposition_score"]
 
@@ -89,7 +89,7 @@ def digram_ioc(intermediate: str) -> float:
     if len(intermediate) % 2 != 0:
         raise ValueError("intermediate length must be even")
 
-    digrams = zip(intermediate[0::2], intermediate[1::2])   # пари на парних зсувах
+    digrams = zip(intermediate[0::2], intermediate[1::2], strict=False)   # couples on even shifts
     return _ioc(Counter(digrams), len(intermediate) // 2)
 
 
@@ -139,8 +139,8 @@ def digram_pair_ioc(intermediate: str) -> float:
     if len(intermediate) % 2 != 0:
         raise ValueError("intermediate length must be even")
 
-    digrams = list(zip(intermediate[0::2], intermediate[1::2]))
-    return _ioc(Counter(zip(digrams, digrams[1:])), len(digrams) - 1)   # пари, що перекриваються
+    digrams = list(zip(intermediate[0::2], intermediate[1::2], strict=False))
+    return _ioc(Counter(itertools.pairwise(digrams)), len(digrams) - 1)  # overlapping pairs
 
 
 # STUDENT KERNEL

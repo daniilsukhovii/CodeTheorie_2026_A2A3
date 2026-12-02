@@ -10,12 +10,11 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from src.adfgvx.square import polybius_decode
+from src.adfgvx.config import DIGIT_PENALTY, ITERATIONS_PER_STEP, LABELS, T0, T_STEP
 from src.common.alphabet import AZ
-from src.common.scoring import ngram_score
-from src.adfgvx.config import DIGIT_PENALTY, ITERATIONS_PER_STEP, T0, T_STEP, LABELS
-from src.common.annealing import AnnealResult, StepInfo, linear_schedule, anneal
+from src.common.annealing import AnnealResult, StepInfo, anneal, linear_schedule
 from src.common.langdata import NGramTable
+from src.common.scoring import ngram_score
 
 __all__ = ["Phase2Params", "frequency_rank_key", "letter_digrams", "mutate_substitution",
            "search_substitution", "swap_symbols", "symbol_average_score", "symbol_score"]
@@ -128,11 +127,20 @@ def mutate_substitution(key: str, rng: random.Random,
     References: SPEC_ADFGVX.md §4.6, §8.4, §12.6 (decision S05); ASSUMPTIONS.md XB5, XA8 (b);
     DECISIONS.md S05, D36, D37.
     """
-    i = rng.randint(0, 35)
-    j = rng.randint(0, 34)
-    if j >= i:
-        j = j + 1
-    return swap_symbols(key, i, j)
+    while True:
+        i = rng.randint(0, 35)
+        j = rng.randint(0, 34)
+
+        if j >= i:
+            j += 1
+
+        forbidden = (
+            (key[i].isdigit() and j in letter_digrams)
+            or (key[j].isdigit() and i in letter_digrams)
+        )
+
+        if not forbidden:
+            return swap_symbols(key, i, j)
 
 
 # STUDENT KERNEL
@@ -402,20 +410,48 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
 
     import numpy as np
     lbl = {c: i for i, c in enumerate(LABELS)}
-    idx = np.array([6 * lbl[a] + lbl[b]
-                    for a, b in zip(intermediate[0::2], intermediate[1::2])], dtype=np.intp)
-    logp = np.frombuffer(table.logp, dtype=np.float64)
+    idx = np.array([
+        6 * lbl[a] + lbl[b]
+        for a, b in zip(intermediate[0::2], intermediate[1::2], strict=False)
+    ], dtype=np.intp)
+
+    logp = np.asarray(table.logp, dtype=np.float64)
     p = params.digit_penalty
 
     def score_of(key: str) -> float:
-        c = np.frombuffer(key.encode("ascii"), np.uint8).astype(np.intp)[idx] - 65
-        letter = c >= 0                                   # цифри дають від'ємні коди
-        ok = letter[:-3] & letter[1:-2] & letter[2:-1] & letter[3:]
-        g = ((c[:-3] * 26 + c[1:-2]) * 26 + c[2:-1]) * 26 + c[3:]
+        c = (
+            np.frombuffer(key.encode("ascii"), np.uint8)
+            .astype(np.intp)[idx] - 65
+        )
+
+        letter = c >= 0
+
+        ok = (
+            letter[:-3]
+            & letter[1:-2]
+            & letter[2:-1]
+            & letter[3:]
+        )
+
+        g = (
+            (c[:-3] * 26 + c[1:-2]) * 26
+            + c[2:-1]
+        ) * 26 + c[3:]
+
         return float(logp[g[ok]].sum()) + p * int((~letter).sum())
 
-    schedule = linear_schedule(params.t0, params.t_step, params.iterations_per_step)
-    return anneal(initial_key, score_of, mutate_substitution, schedule, rng, on_step)
+    letters = letter_digrams(intermediate)
+
+    def mutate(key: str, r: random.Random) -> str:
+        return mutate_substitution(key, r, letters)
+
+    schedule = linear_schedule(
+        params.t0,
+        params.t_step,
+        params.iterations_per_step
+    )
+
+    return anneal(initial_key, score_of, mutate, schedule, rng, on_step)
 
 
 # STUDENT KERNEL
@@ -467,4 +503,23 @@ def letter_digrams(intermediate: str) -> frozenset[int]:
     References: SPEC_ADFGVX.md §4.6, §8.3, §8.4, §8.5, §12.6 (decision S05); ASSUMPTIONS.md
     XA8 (b); DECISIONS.md S05, D28, D36.
     """
-    raise NotImplementedError("student kernel: letter_digrams")
+    if len(intermediate) % 2 != 0:
+        raise ValueError("intermediate is not a multiple of 2")
+
+    counts = [0] * 36
+    for k in range(0, len(intermediate), 2):
+        r = intermediate[k]
+        c = intermediate[k + 1]
+        if r not in LABELS or c not in LABELS:
+            raise ValueError()
+
+        d = 6 * LABELS.index(r) + LABELS.index(c)
+        counts[d] += 1
+
+    occurring = sorted(
+        (d for d in range(36) if counts[d] > 0),
+        key=lambda d: (-counts[d], d)
+    )
+
+    return frozenset(occurring[:26])
+
