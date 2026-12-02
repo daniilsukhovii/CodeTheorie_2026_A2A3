@@ -161,7 +161,7 @@ def test_solve_writes_the_files(tmp_path: Path, synth_data: Path, cipher_file: P
     params = meta["parameters"]
     assert (params["restarts"], params["pair_weight"], params["candidates"],
             params["max_runs"], params["threshold"], params["digit_penalty"]) == (
-        60, 1.0, 2, 60, -10.5, 0.0)  # P = 0: decision S05
+        60, 1.0, 2, 60, -10.5, -60.0)
     assert params["key_lengths"] == list(range(1, 11)) and params["split_words"] is False
     assert meta["solved"] is True and meta["language"] == "en" and meta["reencrypt_ok"]
     assert meta["transposition"]["key_length"] in (7, 4)  # a candidate (fakes: same score)

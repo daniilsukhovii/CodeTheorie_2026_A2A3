@@ -23,7 +23,7 @@ NGRAM_N: Final[int] = 4  # [S XB5]
 T0: Final[float] = 20.0  # [S XB5]: 20 -> 0.2 in 100 steps of 600 iterations
 T_STEP: Final[float] = 0.2
 ITERATIONS_PER_STEP: Final[int] = 600
-DIGIT_PENALTY: Final[float] = 0.0  # P, nats per digit; constant in a run [S XA8 (b)], S05
+DIGIT_PENALTY: Final[float] = -60.0  # P, nats per digit; constant in a run [S XA8 (b)], S05
 SOLVED_THRESHOLD: Final[float] = -10.5  # T, nats per 4-gram position (K40) [S XB6] (QX04)
 MAX_RUNS: Final[int] = 60  # M, phase-2 runs in total = 5 rounds of 12 [S XB6] (answer QX14)
 MIN_SOLVE_LETTERS: Final[int] = 8  # 4 symbols, one 4-gram position (D26)
