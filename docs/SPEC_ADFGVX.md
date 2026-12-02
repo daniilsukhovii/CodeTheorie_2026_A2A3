@@ -341,7 +341,7 @@ All signatures carry complete type hints. `Square = str` (36 symbols, row by row
 | `CANDIDATES` (k) | 2 (a round = 2 × 6 = 12 runs) | [S XB4 (b)] (answer QX02) | `--candidates` |
 | `NGRAM_N` | 4 | [S XB5] | — |
 | `T0`, `T_STEP`, `ITERATIONS_PER_STEP` | 20.0, 0.2, 600 → 100 steps, 60 000 iterations | [S XB5] | `--t0`, `--t-step`, `--iterations-per-step` |
-| `DIGIT_PENALTY` (P) | 0.0 nats per digit (default; constant within a run, so it does not steer the search, §8.1) | [S XA8 (b)] (decision S05; was −60, answer QX03) | `--digit-penalty` |
+| `DIGIT_PENALTY` (P) | −60 nats per digit (default; constant within a run, so it does not steer the search, but it separates runs with different numbers of digits, §8.1) | [S XA8 (b)] (decisions S05, S06; answer QX03) | `--digit-penalty` |
 | `SOLVED_THRESHOLD` (T) | −10.5 nats per 4-gram position (K40), one value for all languages | [S XB6] (answer QX04) | `--threshold` |
 | `MAX_RUNS` (M) | 60 phase-2 runs in total = 5 full rounds of 12 with the defaults | [S XB6] (answer QX14) | `--max-runs` |
 | `MIN_SOLVE_LETTERS` | 8 | agent decision, D26 | — |
@@ -764,7 +764,7 @@ Helpers: `transpose_square` (§4.2), `equivalent_positions` (§4.3), both infras
   current K08 body, which uses `ord(c) − 65`: a digit gives a negative code and a wrong
   table index without an error.)
 - **Digits** [S XA8 (b)] (decision S05): a digit breaks the chain of 4-grams and costs a
-  fixed penalty `P` (default 0 nats, flag `--digit-penalty`); which symbols can be digits is
+  fixed penalty `P` (default −60 nats, flag `--digit-penalty`; decision S06); which symbols can be digits is
   fixed by the text, not by the score: the min(n, 26) most frequent digrams always hold
   letters (§8.4). The exact formula is §8.1 (K39, K40).
 - The search score (K39) is a **sum over the whole text** in nats [S XB5 (a)]; the measure
@@ -905,14 +905,18 @@ digits included, not the number of scored letter 4-grams (answer QX04). It is re
 `full_ngrams` (§9.5, §11.2). The minimum `solve` input of 8 letters = 4 symbols (D26) is
 exactly the smallest text for which K40 is defined.
 
-`P = 0.0` nats per digit by default, flag `--digit-penalty` (D27: `P ≤ 0`, otherwise exit 2)
-(decision S05; before: −60, answer QX03). **Why P no longer steers the search** (decision
+`P = −60` nats per digit by default, flag `--digit-penalty` (D27: `P ≤ 0`, otherwise exit 2)
+(decision S06; answer QX03). **Why P no longer steers the search** (decision
 S05): K37 never puts a digit on a letter digram (§8.4), and K38's initial key gives every
 letter digram a letter, so in every key of a run the 26 letters sit on the letter digrams
 (for `n ≥ 26`) and the digit cells are the same digrams; the number of digit **positions**
 in the decryption is then a property of the text, and `P · #digits` is the same constant for
-every key of the run. P only shifts K39 and K40; the default 0 leaves the average of a text
-with digits comparable with the threshold. Why the rule replaced the penalty window
+every key of the run. Within a run P only shifts K39 and K40, but across runs it does not (decision S06): runs of
+different candidates have different numbers of digits (0 for the right order, ≈ 12–15 % for
+a wrong one), and with P = 0 a digit position counts in the denominator of K40 but adds
+0 nats, so a wrong decryption full of digits scored ≈ −8 … −9.8, above the right one. The
+default −60 (≈ 4 weak 4-grams) puts such runs at ≈ −17 and costs a true text with a few
+digits only ≈ 0.1–0.3 nats per position. Why the rule replaced the penalty window
 ≈ −80 < P < −40 of XA8 (a) (S05 Analysis): the four 4-grams around a letter that occurs
 once sum to about −63 nats (fr `K`, it `W` in the fixtures), below P = −60, so the search
 correctly found a higher score by making that letter a digit; a stronger P makes true digits
@@ -1336,7 +1340,7 @@ encrypt  --square S (--keyword W | --order LIST) [TEXT | -i FILE] [-o FILE] [-v]
 decrypt  --square S (--keyword W | --order LIST) [TEXT | -i FILE] [-o FILE] [-v]
 solve    CIPHERTEXT_FILE [--languages nl,en,de,fr,es,it] [--key-lengths 1-10]
          [--restarts 60] [--pair-weight 1.0] [--candidates 2] [--max-runs 60]
-         [--threshold -10.5] [--digit-penalty 0] [--t0 20] [--t-step 0.2]
+         [--threshold -10.5] [--digit-penalty -60] [--t0 20] [--t-step 0.2]
          [--iterations-per-step 600] [--split-words] [--seed N] [--workers N]
          [--data-dir data] [--out DIR] [--force] [-v | -q] [--debug]
 check    CIPHERTEXT_FILE [--result DIR | --square S (--keyword W | --order LIST) --plaintext FILE]
@@ -1351,8 +1355,8 @@ morse    [TEXT | -i FILE] [-o FILE]
   [S XD13].
 - `solve`: §9; files §11.2; summary on stdout. Needs numpy (and wordninja with
   `--split-words`); otherwise exit 2 before any work (§9.1 step 0, answer QX06).
-  `--candidates` default 2 (answer QX02); `--digit-penalty` default 0 (decision S05; was −60,
-  answer QX03).
+  `--candidates` default 2 (answer QX02); `--digit-penalty` default −60 (decision S06; answer
+  QX03).
   `--key-lengths` accepts `a-b` or a comma list within 1–10 (D27); `--restarts`,
   `--candidates`, `--max-runs`, `--iterations-per-step` ≥ 1; `--t0 > 0`, `--t-step > 0`,
   `--t0 ≥ --t-step`; `--digit-penalty ≤ 0`; `--pair-weight ≥ 0`. Violations: exit 2.
@@ -1387,7 +1391,7 @@ if `solve` fails before writing any file [P §10.2]. UTF-8, `\n`.
   "seed": 12345, "seed_generated": false,
   "parameters": {"languages": ["nl","en","de","fr","es","it"], "key_lengths": [1,2,3,4,5,6,7,8,9,10],
                  "restarts": 60, "pair_weight": 1.0, "candidates": 2, "max_runs": 60,
-                 "threshold": -10.5, "digit_penalty": 0.0, "t0": 20.0, "t_step": 0.2,
+                 "threshold": -10.5, "digit_penalty": -60.0, "t0": 20.0, "t_step": 0.2,
                  "iterations_per_step": 600, "ngram_n": 4, "workers": 12, "split_words": false},
   "solved": true,
   "language": "en",
@@ -1850,7 +1854,7 @@ freedom left by decision S05 (2026-12-02); D27 is amended by S05.
 | D24 | `morse`: direction by format detection; letters → Morse with `/` separators and a final `/`; odd length allowed | reproduces the Opgave 3 file format exactly |
 | D25 | extra output `phase1.csv` and a `phase1` block in `key.json` | phase-1 results are needed for the report and the benchmark |
 | D26 | `solve` needs at least 8 letters (4 symbols, one 4-gram position) | K40 = `K39 / (len − 3)` is undefined below 4 symbols (agrees with answer QX04) |
-| D27 (amended, decision S05) | `--key-lengths` flag (default 1–10); `--digit-penalty ≤ 0` (default 0 since decision S05; the XA8 (a) window ≈ −80 < P < −40 no longer applies); numeric flag checks of §11.1 | faster tests; a positive penalty would reward digits |
+| D27 (amended, decisions S05, S06) | `--key-lengths` flag (default 1–10); `--digit-penalty ≤ 0` (default −60, decision S06; the XA8 (a) window ≈ −80 < P < −40 no longer applies); numeric flag checks of §11.1 | faster tests; a positive penalty would reward digits |
 | D28 (amended, answers QX04, QX13) | IoC = 0.0 for fewer than 2 digrams / pairs; K38 tie rules (digram index, alphabetical) and digits 0–9 after the letters (answer QX13); K40 = `K39 / (len − 3)` raises `ValueError` only for `len < 4` (answer QX04), which D26 excludes in `solve`; should it happen anyway, `full_avg = −inf` (never solved); `full_ngrams = len − 3` | deterministic kernels and orchestration |
 | D29 | default output directory `results/adfgvx-<timestamp>`; `encrypt` prints letters only | as D08; Morse via the `morse` command |
 | D30 (amended, answer QX06) | numpy is required only by `solve` (and the benchmark); `encrypt`, `decrypt`, `check`, `morse` work without it. No module imports numpy or wordninja at module level; K27–K29 MAY import numpy inside their body (docstring hint). The `solve` command of `cli.py` checks numpy (and wordninja with `--split-words`) before any work → exit 2 with `pip install .[adfgvx]` in the message; `solve()` itself does not, so orchestration tests with fakes need no numpy. Tests use `pytest.importorskip("numpy")` | Opgave 2, the other commands and `pytest -m "not kernel"` must run with the standard library only [S C1]; answer QX06 |
@@ -1862,7 +1866,7 @@ freedom left by decision S05 (2026-12-02); D27 is amended by S05.
 | D36 (new, within decision S05) | K42 `letter_digrams(intermediate) -> frozenset[int]` in `src/adfgvx/phase2.py`, appended to `ADFGVX_KERNELS` as K42 (no earlier ID changes); implementation order K42 → K37 → K41 (§1); the preflight calls K42 on the XD5 intermediate right after K36, then K37 with `(SQ, rng, frozenset({0, 1}))` (§9.10); a new infrastructure test checks that the preflight names a stub K42 | the registry IDs of K21–K41 stay stable for the report and the tests; the preflight must reach K42 before K37 and K41 use it |
 | D37 (new, within decision S05) | K37: the pair `{i, j}` is forbidden iff the swap puts a digit on a letter digram, `(key[i] ∈ DIGITS ∧ j ∈ letter_digrams) ∨ (key[j] ∈ DIGITS ∧ i ∈ letter_digrams)`; uniform over the allowed unordered pairs (rejection over uniform ordered pairs is uniform, the condition being symmetric; always terminates, two letter cells form an allowed pair); swaps that do not change the score (two digits, two unused digrams) stay allowed. K41: precondition "the initial key gives every letter digram a letter" (K38's key does), not checked; K41 binds the letter digrams with a closure or `functools.partial` | follows the wording of S05 ("never moves a digit onto a letter digram", "uniform over the allowed swaps"); checking the precondition in K41 would be a second K42/K38 call per run for a case `solve` never produces |
 | D38 (new, within decision S05) | `AdfgvxKernels` is **not** extended with K42 | the bundle holds the kernels that `solve.py`, `check.py`, `cli.py` call (D31); K42 is called only inside K41, like K36 and K37, and the preflight uses the registry, not the bundle |
-| D39 (new, within decision S05) | `DIGIT_PENALTY = 0.0`; `--digit-penalty` kept with the check `P ≤ 0`; `key.json`, `runs.csv` (`digits` column) unchanged; the K39/K40 value tests and the preflight keep an explicit `P = −60` (they test the formula, not the default) | S05: P no longer steers the search and its default is 0; the formula of K39 is unchanged |
+| D39 (new, within decision S05; default changed by S06) | `DIGIT_PENALTY = 0.0`, since S06 `−60.0`; `--digit-penalty` kept with the check `P ≤ 0`; `key.json`, `runs.csv` (`digits` column) unchanged; the K39/K40 value tests and the preflight keep an explicit `P = −60` (they test the formula, not the default) | S05: P no longer steers the search and its default is 0; the formula of K39 is unchanged |
 
 ---
 
@@ -1956,6 +1960,7 @@ choice to make. None is for the teacher.
   consequence (§8.1): digit values cannot be identified by the score, only their positions,
   and the digits test of §12.6 only records what happens.
   - A: The wording of XA8 was corrected to confirm the consequence.
+  - A (decision S06): keep −60; it is the default again.
 
 - **QX04 (XA8, XB6)** How is the average per 4-gram defined for a text with digits, for
   "solved" and the language order? Provisional (§8.1): `(Σ letter-run 4-gram scores + P·digits)

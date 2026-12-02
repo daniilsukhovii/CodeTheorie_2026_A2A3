@@ -218,8 +218,9 @@ the text; `--` before it also works).
 
 `solve` defaults (SPEC_ADFGVX §4.1): key lengths 1–10, 60 restarts each (600 climbs), λ = 1,
 the best order of the 2 best key lengths goes to phase 2, rounds of 2 × 6 = 12 runs, at most
-60 runs (5 rounds), temperature 20 → 0.2 in 100 steps of 600 iterations, digit penalty 0
-nats per digit (`--digit-penalty`, ≤ 0; it adds the same constant to every key of a run),
+60 runs (5 rounds), temperature 20 → 0.2 in 100 steps of 600 iterations, digit penalty −60
+nats per digit (`--digit-penalty`, ≤ 0; constant within a run, it separates the runs of
+different candidates, decision S06),
 "solved" at ≥ −10.5 nats per 4-gram position. Digits (decision S05, ASSUMPTIONS.md XA8 (b)):
 the 26 most frequent symbols of the text are always letters, so a text with at most 26
 different symbols is decrypted without digits, and a text with n > 26 different symbols gets
