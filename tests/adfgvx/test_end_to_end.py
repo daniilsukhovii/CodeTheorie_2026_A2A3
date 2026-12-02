@@ -85,7 +85,7 @@ def test_end_to_end(length: int, fixture_plaintexts: dict[str, str], data_dir: P
     code, out = solve_cli(tmp_path, cipher, data_dir, "--workers", str(WORKERS))
     err = capsys.readouterr().err
     shared_fakes.reraise_stub_exit(code, err)
-    assert code == 0, err  # before reading out/: a failed solve writes no result files
+    assert code == 0, err  # 0 = solved; only then is the plaintext compared
     found = (out / "plaintext.txt").read_text().strip()
     assert found in {plain, plain[1:] + plain[0], plain[-1] + plain[:-1]}
 
