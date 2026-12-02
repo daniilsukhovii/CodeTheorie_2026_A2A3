@@ -5,14 +5,13 @@ string (36 symbols): the symbol of digram index ``d`` is ``key[d]``, so the key 
 phase 2 *is* the square. The search reuses the shared kernels K08 ``ngram_score`` (inside
 K39) and K16-K18 (inside K41).
 """
-import copy
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from adfgvx.square import polybius_decode
-from common.alphabet import AZ
-from common.scoring import ngram_score
+from src.adfgvx.square import polybius_decode
+from src.common.alphabet import AZ
+from src.common.scoring import ngram_score
 from src.adfgvx.config import DIGIT_PENALTY, ITERATIONS_PER_STEP, T0, T_STEP, LABELS
 from src.common.annealing import AnnealResult, StepInfo, linear_schedule, anneal
 from src.common.langdata import NGramTable
@@ -61,7 +60,7 @@ def swap_symbols(key: str, i: int, j: int) -> str:
     """
     if not (0 <= i < 36 and 0 <= j < 36 and i != j):
         raise ValueError()
-    symbols = copy.copy(key)
+    symbols = list(key)
     symbols[i], symbols[j] = symbols[j], symbols[i]
     return ''.join(symbols)
 
@@ -284,7 +283,7 @@ def symbol_average_score(text: str, table: NGramTable, digit_penalty: float) -> 
     if len(text) < 4:
         raise ValueError("length(text) < 4 (answer QX04)")
 
-    return symbol_score(text, table, digit_penalty) // (len(text) - 3)
+    return symbol_score(text, table, digit_penalty) / (len(text) - 3)
 
 
 # STUDENT KERNEL
@@ -346,9 +345,20 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
     docs/ADFGVX_MODEL.md §8; docs/SPEC.md §7.3–7.4 (K16–K18).
     """
 
-    schedule = linear_schedule(params.t0, params.t_step, params.iterations_per_step)
-    def score_of(key):
-        return symbol_score(polybius_decode(intermediate, key), table, params.digit_penalty)
+    import numpy as np
+    lbl = {c: i for i, c in enumerate(LABELS)}
+    idx = np.array([6 * lbl[a] + lbl[b]
+                    for a, b in zip(intermediate[0::2], intermediate[1::2])], dtype=np.intp)
+    logp = np.frombuffer(table.logp, dtype=np.float64)
+    p = params.digit_penalty
 
+    def score_of(key: str) -> float:
+        c = np.frombuffer(key.encode("ascii"), np.uint8).astype(np.intp)[idx] - 65
+        letter = c >= 0                                   # цифри дають від'ємні коди
+        ok = letter[:-3] & letter[1:-2] & letter[2:-1] & letter[3:]
+        g = ((c[:-3] * 26 + c[1:-2]) * 26 + c[2:-1]) * 26 + c[3:]
+        return float(logp[g[ok]].sum()) + p * int((~letter).sum())
+
+    schedule = linear_schedule(params.t0, params.t_step, params.iterations_per_step)
     return anneal(initial_key, score_of, mutate_substitution, schedule, rng, on_step)
 

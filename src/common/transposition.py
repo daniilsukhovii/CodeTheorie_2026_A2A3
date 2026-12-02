@@ -308,8 +308,7 @@ def untranspose(text: str, positions: Sequence[int]) -> str:
     result = [""] * n
 
     for j in range(l):
-        for row in range(lengths[j]):
-            result[row * l + j] = columns[j][row]
+        result[j::l] = columns[j]      # стовпець j займає позиції j, j+l, j+2l, …
     return "".join(result)
 
 

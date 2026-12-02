@@ -11,14 +11,23 @@ level (D30, answer QX06): ``encrypt``, ``decrypt``, ``check`` and ``morse`` must
 without numpy.
 """
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from common.transposition import untranspose
+from src.common.transposition import untranspose
 from src.adfgvx.config import KEY_LENGTHS, PAIR_WEIGHT, RESTARTS, LABELS
 
 __all__ = ["Phase1Params", "digram_ioc", "digram_pair_ioc", "transposition_score"]
 
+def _ioc(counts: Counter, total: int) -> float:
+    """Σ c·(c − 1) / (total·(total − 1)); 0.0 when total < 2 (D28)."""
+    if total < 2:
+        return 0.0
+    numerator = sum(count * (count - 1) for count in counts.values())
+    denominator = (total * (total - 1))
+
+    return numerator / denominator
 
 @dataclass(frozen=True, slots=True)
 class Phase1Params:
@@ -80,20 +89,8 @@ def digram_ioc(intermediate: str) -> float:
     if len(intermediate) % 2 != 0:
         raise ValueError("intermediate length must be even")
 
-    n = len(intermediate) // 2
-    if n < 2:
-        return 0.0
-
-    counts = [0] * 36
-
-    for k in range(n):
-        d = 6 * LABELS.index(intermediate[2 * k]) + LABELS.index(intermediate[2 * k + 1])
-        counts[d] = counts[d] + 1
-
-    numerator = sum(count * (count - 1) for count in counts)
-    denominator = n * (n - 1)
-
-    return numerator / denominator
+    digrams = zip(intermediate[0::2], intermediate[1::2])   # пари на парних зсувах
+    return _ioc(Counter(digrams), len(intermediate) // 2)
 
 
 # STUDENT KERNEL
@@ -141,26 +138,9 @@ def digram_pair_ioc(intermediate: str) -> float:
     """
     if len(intermediate) % 2 != 0:
         raise ValueError("intermediate length must be even")
-    n = len(intermediate) // 2
-    pairs = n - 1
-    if pairs < 2:
-        return 0.0
 
-    digrams = [
-        6 * LABELS.index(intermediate[2 * k])
-        + LABELS.index(intermediate[2 * k + 1])
-        for k in range(n)
-    ]
-
-    counts = [0] * 1296
-    for k in range(n-1):
-        idx = 36 * digrams[k] + digrams[k + 1]
-        counts[idx] += 1
-
-    numerator = sum(count * (count - 1) for count in counts)
-    denominator = pairs * (pairs - 1)
-
-    return numerator / denominator
+    digrams = list(zip(intermediate[0::2], intermediate[1::2]))
+    return _ioc(Counter(zip(digrams, digrams[1:])), len(digrams) - 1)   # пари, що перекриваються
 
 
 # STUDENT KERNEL
