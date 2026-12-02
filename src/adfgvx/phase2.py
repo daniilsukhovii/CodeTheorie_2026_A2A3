@@ -5,13 +5,16 @@ string (36 symbols): the symbol of digram index ``d`` is ``key[d]``, so the key 
 phase 2 *is* the square. The search reuses the shared kernels K08 ``ngram_score`` (inside
 K39) and K16-K18 (inside K41).
 """
-
+import copy
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from src.adfgvx.config import DIGIT_PENALTY, ITERATIONS_PER_STEP, T0, T_STEP
-from src.common.annealing import AnnealResult, StepInfo
+from adfgvx.square import polybius_decode
+from common.alphabet import AZ
+from common.scoring import ngram_score
+from src.adfgvx.config import DIGIT_PENALTY, ITERATIONS_PER_STEP, T0, T_STEP, LABELS
+from src.common.annealing import AnnealResult, StepInfo, linear_schedule, anneal
 from src.common.langdata import NGramTable
 
 __all__ = ["Phase2Params", "frequency_rank_key", "mutate_substitution", "search_substitution",
@@ -56,7 +59,11 @@ def swap_symbols(key: str, i: int, j: int) -> str:
     Complexity: O(36).
     References: SPEC_ADFGVX.md §4.6, §8.4, §12.6; ASSUMPTIONS.md XB5.
     """
-    raise NotImplementedError("student kernel: swap_symbols")
+    if not (0 <= i < 36 and 0 <= j < 36 and i != j):
+        raise ValueError()
+    symbols = copy.copy(key)
+    symbols[i], symbols[j] = symbols[j], symbols[i]
+    return ''.join(symbols)
 
 
 # STUDENT KERNEL
@@ -91,7 +98,11 @@ def mutate_substitution(key: str, rng: random.Random) -> str:
     Complexity: O(36).
     References: SPEC_ADFGVX.md §4.6, §8.4, §12.6; ASSUMPTIONS.md XB5.
     """
-    raise NotImplementedError("student kernel: mutate_substitution")
+    i = rng.randint(0, 35)
+    j = rng.randint(0, 34)
+    if j >= i:
+        j = j + 1
+    return swap_symbols(key, i, j)
 
 
 # STUDENT KERNEL
@@ -144,7 +155,34 @@ def frequency_rank_key(intermediate: str, unigram: NGramTable) -> str:
     References: SPEC_ADFGVX.md §4.6, §8.3, §12.6; ASSUMPTIONS.md XB5 (answer QX13);
     docs/LANGUAGE_DATA.md §1; course notes [N] p. 17 (frequency analysis).
     """
-    raise NotImplementedError("student kernel: frequency_rank_key")
+    counts = [0] * 36
+
+    for k in range(0, len(intermediate), 2):
+        d = (
+            6 * LABELS.index(intermediate[k])
+            + LABELS.index(intermediate[k + 1])
+        )
+        counts[d] += 1
+
+    digram_order = sorted(
+        range(36),
+        key=lambda d: (-counts[d], d)
+    )
+    letters = sorted(
+        AZ,
+        key=lambda letter: (
+            -unigram.logp[ord(letter) - ord("A")],
+            letter
+        )
+    )
+
+    symbols = letters + list("0123456789")
+
+    key = [""] * 36
+    for r in range(36):
+        key[digram_order[r]] = symbols[r]
+
+    return "".join(key)
 
 
 # STUDENT KERNEL
@@ -197,7 +235,19 @@ def symbol_score(text: str, table: NGramTable, digit_penalty: float) -> float:
     References: SPEC_ADFGVX.md §4.6, §6, §8.1, §12.6; ASSUMPTIONS.md XA8 (answer QX03);
     docs/LANGUAGE_DATA.md §1.1; docs/ADFGVX_MODEL.md §8.
     """
-    raise NotImplementedError("student kernel: symbol_score")
+    total = 0.0
+    digits = 0
+    run = ""
+    for c in text:
+        if c in "0123456789":
+            digits += 1
+            total = total + ngram_score(run, table)
+            run = ""
+        else:
+            run = run + c
+    total = total + ngram_score(run, table)
+    return total + digit_penalty * digits
+
 
 
 # STUDENT KERNEL
@@ -231,7 +281,10 @@ def symbol_average_score(text: str, table: NGramTable, digit_penalty: float) -> 
     References: SPEC_ADFGVX.md §4.6, §8.1, §8.2, §8.6, §12.6 (answer QX04); ASSUMPTIONS.md
     XA8, XB6.
     """
-    raise NotImplementedError("student kernel: symbol_average_score")
+    if len(text) < 4:
+        raise ValueError("length(text) < 4 (answer QX04)")
+
+    return symbol_score(text, table, digit_penalty) // (len(text) - 3)
 
 
 # STUDENT KERNEL
@@ -292,4 +345,10 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
     References: SPEC_ADFGVX.md §4.6, §8.1–8.5, §12.6, §13.1; ASSUMPTIONS.md XB5, XA8;
     docs/ADFGVX_MODEL.md §8; docs/SPEC.md §7.3–7.4 (K16–K18).
     """
-    raise NotImplementedError("student kernel: search_substitution")
+
+    schedule = linear_schedule(params.t0, params.t_step, params.iterations_per_step)
+    def score_of(key):
+        return symbol_score(polybius_decode(intermediate, key), table, params.digit_penalty)
+
+    return anneal(initial_key, score_of, mutate_substitution, schedule, rng, on_step)
+
