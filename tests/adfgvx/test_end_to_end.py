@@ -103,7 +103,7 @@ def test_results_do_not_depend_on_workers(fixture_plaintexts: dict[str, str], da
                                  str(workers), "--languages", "en,de", "--max-runs", "4")
         err = capsys.readouterr().err
         shared_fakes.reraise_stub_exit(code, err)
-        assert code == 0, err  # before reading out/: a failed solve writes no result files
+        assert code in (0, 1), err  # 1 = not solved (Italian text, en,de only); files are written
         files = []
         for name in ("phase1.csv", "runs.csv"):
             rows = list(csv.reader((out / name).open()))

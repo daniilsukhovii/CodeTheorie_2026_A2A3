@@ -610,6 +610,51 @@ Note (2026-12-01, decision E2 of prompts/07_adfgvx_infrastructure.md): leading a
 
 Decision: accepted
 ***
+
+## S05 — Digits only for symbols beyond the 26 most frequent (XA8 changed from (a) to (b))
+ 
+Phase: Opgave 3, kernel implementation (K1–K3), after the first synthetic end-to-end tests
+ 
+Date: 2026-12-02
+ 
+Who: Daniil Sukhovii
+ 
+How found: With all kernels K21–K41 written, `pytest tests/adfgvx` gave 4 end-to-end failures
+in which the plaintext was correct except for one letter shown as a digit:
+`test_end_to_end[4]`, `[10]` and `test_even_key_length` (fr: `BECKFR` → `BEC1FR`, `BEC8FR`) and
+`test_end_to_end[6]` (it: `UNWILLING` → `UN8ILLING`).
+ 
+Context: XA8 (a): a digit breaks the chain of 4-grams and costs P = −60 nats; the class of a
+symbol (letter or digit) was left to the phase-2 search. K occurs once in the fr test text
+and W once in the it test text.
+ 
+Analysis: The four 4-grams around the single K sum to −63.4 nats (BECK −12.5, ECKF −15.6,
+CKFR −16.9, KFRL −18.5; CT2 fr), around the single W to −62.6 (MUNW −18.3, UNWI −16.9,
+NWIL −14.7, WILL −12.7; CT2 it). A digit there costs only −60, so the digit gives the higher
+score: the search found the true maximum of the score, not a wrong optimum. This is the
+consequence already written in the XA8 Analysis ("a really rare symbol can still become a
+digit"). A stronger P does not solve it: at P = −60 the digits test already recognised only
+2 of 8 true digit positions, and a stronger P makes true digits even less likely, while the
+gap between a rare letter (≈ −63) and a digit read as a letter (≈ −74 … −78) is narrow and
+depends on the text. Relaxing the tests (allowing a few digits for letters) would leave the
+same error in the real result. A structural rule removes the cause: a symbol that is among
+the 26 most frequent of the text is always a letter.
+ 
+Change: XA8 becomes option (b). Let n be the number of different digrams in the
+intermediate text, ranked by count (descending), ties by digram index (as K38, D28). The
+first min(n, 26) of them ("letter digrams") always hold letters; only the other occurring
+digrams (n − 26 of them, if n > 26) hold digits. So a text with at most 26 different symbols
+gets no digits at all, and a text with more gets exactly n − 26 digit symbols, the rarest
+ones. Kernels: a new student kernel K42 computes the letter digrams; K37 never moves a digit
+onto a letter digram; K41 passes the letter digrams to K37; K38 already satisfies the rule.
+The penalty P no longer influences the search (the number of digits is fixed by the text);
+its default becomes 0 so that the average score of a text with digits is not lowered against
+the threshold; `--digit-penalty` stays. Implemented by `prompts/09_adfgvx_digit_rule.md`
+(SPEC, stubs, infrastructure, tests); the bodies of K37, K41 and K42 are written by the
+student.
+ 
+Decision: accepted
+***
 ## D-999 — <Short name>
 
 <This is a template and should remain at the bottom of the file, but not be presented in tables.>
