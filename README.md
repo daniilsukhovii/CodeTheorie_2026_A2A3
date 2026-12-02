@@ -218,8 +218,12 @@ the text; `--` before it also works).
 
 `solve` defaults (SPEC_ADFGVX §4.1): key lengths 1–10, 60 restarts each (600 climbs), λ = 1,
 the best order of the 2 best key lengths goes to phase 2, rounds of 2 × 6 = 12 runs, at most
-60 runs (5 rounds), temperature 20 → 0.2 in 100 steps of 600 iterations, digit penalty −60
-nats per digit, "solved" at ≥ −10.5 nats per 4-gram position. It writes `key.json`,
+60 runs (5 rounds), temperature 20 → 0.2 in 100 steps of 600 iterations, digit penalty 0
+nats per digit (`--digit-penalty`, ≤ 0; it adds the same constant to every key of a run),
+"solved" at ≥ −10.5 nats per 4-gram position. Digits (decision S05, ASSUMPTIONS.md XA8 (b)):
+the 26 most frequent symbols of the text are always letters, so a text with at most 26
+different symbols is decrypted without digits, and a text with n > 26 different symbols gets
+exactly n − 26 digit symbols, the rarest ones. It writes `key.json`,
 `plaintext.txt`, `runs.csv`, `phase1.csv` (and `plaintext_words.txt` only with
 `--split-words`) to `results/adfgvx-<timestamp>/` (or `--out DIR`) and prints a summary: all
 key lengths of phase 1, every language with its score, the transposition key as positions
@@ -233,7 +237,8 @@ Ambiguities that are reported as found, not resolved (ASSUMPTIONS.md XB7, SPEC_A
 square transposed and the two columns of every pair swapped) that gives the same ciphertext
 and plaintext, so `solve` may report either one; an order with the same phase-1 score may
 give the plaintext **rotated by one symbol** (docs/ADFGVX_MODEL.md §8); and the values of the
-digits are not identifiable from the score.
+digits are not identifiable from the score (a true digit among the 26 most frequent symbols
+is shown as a letter, decision S05).
 
 ### Test
 

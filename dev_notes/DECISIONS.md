@@ -654,6 +654,63 @@ the threshold; `--digit-penalty` stays. Implemented by `prompts/09_adfgvx_digit_
 student.
  
 Decision: accepted
+
+***
+## D36 — K42 `letter_digrams` registered last, implemented before K37 and K41
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), within decision S05 (prompts/09_adfgvx_digit_rule.md)
+
+Date: 2026-12-02
+
+Who: agent (Claude Code), to be approved by the student
+
+Analysis: S05 adds a student kernel; the registry IDs of K21–K41 are cited in the report, the tests and the SPEC, so they should not shift. K37 and K41 use the result of K42, and the preflight must reach K42 before them
+
+Change: K42 `letter_digrams(intermediate) -> frozenset[int]` in `src/adfgvx/phase2.py`, appended to `ADFGVX_KERNELS` as K42; recommended implementation order K42 → K37 → K41 (SPEC_ADFGVX.md §1); the preflight calls K42 on the XD5 intermediate right after K36, then K37 with `(SQ, rng, frozenset({0, 1}))` (cells where SQ holds K and Z) (SPEC_ADFGVX.md §9.10); guard test extended to K21–K42; new infrastructure test: with every other kernel a no-op, a stub K42 is named by the preflight
+
+Decision: accepted
+***
+## D37 — K37 forbidden swaps, uniform draw, and the K41 precondition
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), within decision S05 (prompts/09_adfgvx_digit_rule.md)
+
+Date: 2026-12-02
+
+Who: agent (Claude Code), to be approved by the student
+
+Analysis: S05 says K37 "never moves a digit onto a letter digram" and draws "uniform over the allowed swaps"; the exact condition, the treatment of score-neutral swaps and of an initial key that breaks the rule are left open
+
+Change: the pair `{i, j}` is forbidden iff the swap puts a digit on a letter digram: `(key[i] is a digit and j ∈ letter_digrams) or (key[j] is a digit and i ∈ letter_digrams)`; uniform over the allowed unordered pairs (rejection over uniform ordered pairs is uniform because the condition is symmetric, and it terminates because two letter cells always form an allowed pair); swaps that do not change the score (two digits, two unused digrams) stay allowed. K41: precondition "every letter digram holds a letter in the initial key" (K38's key does), not checked; K41 binds the letter digrams to K37 with a closure or `functools.partial`, so K18 is unchanged
+
+Decision: accepted
+***
+## D38 — `AdfgvxKernels` not extended with K42
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), within decision S05 (prompts/09_adfgvx_digit_rule.md)
+
+Date: 2026-12-02
+
+Who: agent (Claude Code), to be approved by the student
+
+Analysis: the prompt listed `AdfgvxKernels` among the places to update; D31 makes the bundle the set of kernels that `solve.py`, `check.py` and `cli.py` call. K42 is called only inside K41, like K36 and K37, which are not in the bundle either; the preflight resolves kernels through the registry, not the bundle
+
+Change: `AdfgvxKernels` and the fakes are unchanged; K42 is reached through the registry (preflight) and through K41. If orchestration ever needs K42 directly (for example to report the letter digrams in `key.json`), a field is added then
+
+Decision: accepted
+***
+## D39 — digit penalty default 0; flags, files and formula tests unchanged
+
+Phase: SPEC_ADFGVX.md §14 (agent design decisions), within decision S05 (prompts/09_adfgvx_digit_rule.md)
+
+Date: 2026-12-02
+
+Who: agent (Claude Code), to be approved by the student
+
+Analysis: S05: P no longer influences the search, its default becomes 0, `--digit-penalty` stays
+
+Change: `DIGIT_PENALTY = 0.0` (config, CLI help, README, SPEC_ADFGVX.md §4.1, §8.1, §11); the check `P ≤ 0` (D27) and the `digit_penalty` field of `key.json`, the `digits` column of `runs.csv` are unchanged; the K39/K40 value tests and the preflight keep an explicit `P = −60`, because they test the formula of K39, not the default
+
+Decision: accepted
 ***
 ## D-999 — <Short name>
 

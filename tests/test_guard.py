@@ -26,12 +26,12 @@ def test_registry_is_k01_to_k20() -> None:
     assert len({(k.module, k.function) for k in KERNELS}) == 20
 
 
-def test_adfgvx_registry_is_k21_to_k41() -> None:
-    """SPEC_ADFGVX §3.3 (D16)."""
-    assert [k.id for k in ADFGVX_KERNELS] == [f"K{i:02d}" for i in range(21, 42)]
-    assert len({(k.module, k.function) for k in ADFGVX_KERNELS}) == 21
+def test_adfgvx_registry_is_k21_to_k42() -> None:
+    """SPEC_ADFGVX §3.3 (D16); K42 added by decision S05 (D36)."""
+    assert [k.id for k in ADFGVX_KERNELS] == [f"K{i:02d}" for i in range(21, 43)]
+    assert len({(k.module, k.function) for k in ADFGVX_KERNELS}) == 22
     names = [k.function for k in ALL_KERNELS]
-    assert len(names) == len(set(names)) == 41
+    assert len(names) == len(set(names)) == 42
     assert ALL_KERNELS == KERNELS + ADFGVX_KERNELS
 
 
@@ -56,7 +56,7 @@ def test_kernel_marker_and_docstring(ref: object) -> None:
     if ref in KERNELS:
         assert "SPEC.md" in doc
         return
-    # K21-K41 (SPEC_ADFGVX §3.3, D16)
+    # K21-K42 (SPEC_ADFGVX §3.3, D16)
     assert "SPEC_ADFGVX.md" in doc
     assert "Invariants" in doc, ref
     pseudocode = _pseudocode(doc)

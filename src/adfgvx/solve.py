@@ -39,6 +39,7 @@ from src.kernels import ALL_KERNELS, kernel_for_stub
 
 SQ = "KZWR1F9B6CL5Q7JPGXEVY3AN8ODH02U4ISTM"  # square of [N] Ex. 1.8 (preflight input)
 PREFLIGHT_INTERMEDIATE = "FGAGVDVFXADGXVDGXFFGVGGAAGXG"
+PREFLIGHT_LETTER_DIGRAMS = frozenset({0, 1})  # SQ holds letters (K, Z) there; S05, §9.10
 
 
 # --------------------------------------------------------------------- data types
@@ -271,7 +272,10 @@ def preflight(table4: NGramTable, table1: NGramTable,
         ("linear_schedule", lambda: f["linear_schedule"](0.2, 0.2, 1)),
         ("anneal", lambda: f["anneal"](0, _toy_score, _toy_mutate, [(0.2, 1)], make_rng(0))),
         ("swap_symbols", lambda: f["swap_symbols"](SQ, 0, 1)),
-        ("mutate_substitution", lambda: f["mutate_substitution"](SQ, make_rng(0))),
+        # K42 before K37/K41, which use its result (decision S05, D36)
+        ("letter_digrams", lambda: f["letter_digrams"](PREFLIGHT_INTERMEDIATE)),
+        ("mutate_substitution", lambda: f["mutate_substitution"](
+            SQ, make_rng(0), PREFLIGHT_LETTER_DIGRAMS)),
         ("frequency_rank_key", lambda: f["frequency_rank_key"]("ADADFG", table1)),
         ("symbol_score", lambda: f["symbol_score"]("ABCD1EFGH", table4, -60.0)),
         ("symbol_average_score", lambda: f["symbol_average_score"]("ABCD1EFGH", table4, -60.0)),

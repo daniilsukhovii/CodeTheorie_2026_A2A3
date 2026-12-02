@@ -220,7 +220,7 @@ def test_preflight_names_the_first_missing_kernel(tmp_path: Path, synth_data: Pa
                                                   monkeypatch: pytest.MonkeyPatch,
                                                   capsys: pytest.CaptureFixture[str]) -> None:
     """SPEC_ADFGVX §9.10, §12.10: all new kernels stubbed → exit 5 naming keyword_positions
-    (K21). The real preflight runs on the registry with K21-K41 replaced by stubs."""
+    (K21). The real preflight runs on the registry with K21-K42 replaced by stubs."""
     from src.adfgvx import solve as solve_module
     from src.kernels import ADFGVX_KERNELS, KERNELS
 

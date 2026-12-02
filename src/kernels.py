@@ -1,8 +1,9 @@
-"""Registry of the student kernels K01-K41 (SPEC.md §1, SPEC_ADFGVX.md §1, §3.3).
+"""Registry of the student kernels K01-K42 (SPEC.md §1, SPEC_ADFGVX.md §1, §3.3).
 
 Used by the preflights (SPEC §8.7, SPEC_ADFGVX §9.10) and by the guard test (SPEC §11.12,
 D10, D16). ``KERNELS`` is exactly K01-K20 (Opgave 2, unchanged); ``ADFGVX_KERNELS`` is
-K21-K41 (Opgave 3). The order is the recommended implementation order.
+K21-K42 (Opgave 3). The order is the recommended implementation order, except K42 (added by
+decision S05), which comes before the new K37 and K41 that use it (SPEC_ADFGVX §1, D36).
 """
 
 import importlib
@@ -71,6 +72,7 @@ ADFGVX_KERNELS: Final[tuple[KernelRef, ...]] = (
     KernelRef("K39", "src.adfgvx.phase2", "symbol_score"),
     KernelRef("K40", "src.adfgvx.phase2", "symbol_average_score"),
     KernelRef("K41", "src.adfgvx.phase2", "search_substitution"),
+    KernelRef("K42", "src.adfgvx.phase2", "letter_digrams"),  # decision S05
 )
 
 ALL_KERNELS: Final[tuple[KernelRef, ...]] = KERNELS + ADFGVX_KERNELS

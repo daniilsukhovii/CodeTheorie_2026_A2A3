@@ -24,16 +24,20 @@ from src.adfgvx.solve import (
     Phase1Run,
     RunResult,
     SolveConfig,
+    default_kernel_functions,
     plan_phase1,
     plan_phase2,
+    preflight,
     select_candidates,
     solve,
 )
 from src.adfgvx.square import digit_cells, unused_digrams
-from src.common.langdata import LANGUAGES
+from src.common.errors import KernelNotImplemented
+from src.common.langdata import LANGUAGES, load_table
 from src.common.progress import Progress
 from src.common.rng import derive_seed
 from src.common.transposition import positions_to_abc_keyword
+from tests import fakes as shared_fakes
 from tests.adfgvx import fakes
 
 FAST = ["--iterations-per-step", "1", "--t0", "0.2", "--t-step", "0.2"]
@@ -157,7 +161,7 @@ def test_solve_writes_the_files(tmp_path: Path, synth_data: Path, cipher_file: P
     params = meta["parameters"]
     assert (params["restarts"], params["pair_weight"], params["candidates"],
             params["max_runs"], params["threshold"], params["digit_penalty"]) == (
-        60, 1.0, 2, 60, -10.5, -60.0)
+        60, 1.0, 2, 60, -10.5, 0.0)  # P = 0: decision S05
     assert params["key_lengths"] == list(range(1, 11)) and params["split_words"] is False
     assert meta["solved"] is True and meta["language"] == "en" and meta["reencrypt_ok"]
     assert meta["transposition"]["key_length"] in (7, 4)  # a candidate (fakes: same score)
@@ -413,3 +417,17 @@ def test_check_result_dir(tmp_path: Path, synth_data: Path, cipher_file: Path,
                str(out), "--seed", "1", "--workers", "1", "--restarts", "1", *FAST)[0] == 0
     code, stdout, _ = run(capsys, "check", str(cipher_file), "--result", str(out))
     assert code == 0 and stdout.splitlines()[-1] == "re-encryption: OK"
+
+
+def _no_op(*args: object, **kwargs: object) -> None:
+    return None
+
+
+def test_preflight_reaches_letter_digrams(synth_data: Path) -> None:
+    """Decision S05 — SPEC_ADFGVX §9.10, §12.10: with every other kernel a no-op, a stub
+    K42 is named by the preflight (exit 5)."""
+    funcs = {name: _no_op for name in default_kernel_functions()}
+    funcs["letter_digrams"] = shared_fakes.stub("letter_digrams")
+    with pytest.raises(KernelNotImplemented) as info:
+        preflight(load_table(synth_data, "en", 4), load_table(synth_data, "en", 1), funcs)
+    assert (info.value.kernel_id, info.value.name) == ("K42", "letter_digrams")

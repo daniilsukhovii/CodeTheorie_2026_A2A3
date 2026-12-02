@@ -406,7 +406,7 @@ Decision: (a)
 ***
 ## XA8 — Digits in the plaintext and in the score
 
-Date: 2026-11-30; changed 2026-12-01 (SPEC_ADFGVX QX03)
+Date: 2026-11-30; changed 2026-12-01 (SPEC_ADFGVX QX03); changed 2026-12-02 (S05)
 
 Who: Daniil Sukhovii
 
@@ -439,6 +439,8 @@ Not chosen: scoring every 4-gram that contains a digit as a constant c = −15 n
 Decision: (a), The default value is P = -60;
 the additional flag option allows users to specify their own value;
 this is intended for cases where the assumed penalty value is incorrect.
+
+Note (2026-12-02, decision S05 of dev_notes/DECISIONS.md): changed from (a) to (b); see S05.
 
 ***
 ## XA9 — Padding

@@ -1,9 +1,10 @@
-"""Phase 2: the substitution square per language — student kernels K36-K41.
+"""Phase 2: the substitution square per language — student kernels K36-K42.
 
-SPEC_ADFGVX.md §4.6, §8; ASSUMPTIONS.md XA8, XB5, XB6. A **substitution key** is a square
-string (36 symbols): the symbol of digram index ``d`` is ``key[d]``, so the key found by
-phase 2 *is* the square. The search reuses the shared kernels K08 ``ngram_score`` (inside
-K39) and K16-K18 (inside K41).
+SPEC_ADFGVX.md §4.6, §8; ASSUMPTIONS.md XA8 (b), XB5, XB6; DECISIONS.md S05 (the letter
+digrams K42: the min(n, 26) most frequent digrams always hold letters). A **substitution
+key** is a square string (36 symbols): the symbol of digram index ``d`` is ``key[d]``, so
+the key found by phase 2 *is* the square. The search reuses the shared kernels K08
+``ngram_score`` (inside K39) and K16-K18 (inside K41).
 """
 import random
 from collections.abc import Callable
@@ -16,8 +17,8 @@ from src.adfgvx.config import DIGIT_PENALTY, ITERATIONS_PER_STEP, T0, T_STEP, LA
 from src.common.annealing import AnnealResult, StepInfo, linear_schedule, anneal
 from src.common.langdata import NGramTable
 
-__all__ = ["Phase2Params", "frequency_rank_key", "mutate_substitution", "search_substitution",
-           "swap_symbols", "symbol_average_score", "symbol_score"]
+__all__ = ["Phase2Params", "frequency_rank_key", "letter_digrams", "mutate_substitution",
+           "search_substitution", "swap_symbols", "symbol_average_score", "symbol_score"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,36 +67,66 @@ def swap_symbols(key: str, i: int, j: int) -> str:
 
 
 # STUDENT KERNEL
-def mutate_substitution(key: str, rng: random.Random) -> str:
-    """K37 — the phase-2 mutation: swap two different positions drawn with rng.
+def mutate_substitution(key: str, rng: random.Random,
+                        letter_digrams: frozenset[int] = frozenset()) -> str:
+    """K37 — the phase-2 mutation: swap two different positions drawn with rng, never a
+    swap that puts a digit on a letter digram (decision S05).
 
     Contract
-        key    : 36-symbol substitution key.
-        rng    : the run's random.Random (explicit seed) — never the module-level random.
-        returns: swap_symbols(key, i, j) for two different positions i ≠ j drawn with rng
-                 (uniform over the 630 unordered pairs matches [S XB5]; how you draw is your
-                 choice).
+        key            : 36-symbol substitution key.
+        rng            : the run's random.Random (explicit seed) — never the module-level
+                         random.
+        letter_digrams : digram indices that must hold letters (K42 of the run's
+                         intermediate text, computed once by K41); default: the empty set.
+        returns        : swap_symbols(key, i, j) for a pair i ≠ j drawn with rng, uniformly
+                         over the ALLOWED unordered pairs. The pair {i, j} is allowed unless
+                         the swap puts a digit on a letter digram, i.e. it is FORBIDDEN iff
+                           (key[i] is a digit AND j ∈ letter_digrams)  OR
+                           (key[j] is a digit AND i ∈ letter_digrams).
+                         With the empty set all 630 pairs are allowed: the K37 of before
+                         S05 (uniform over the 630 pairs matches [S XB5]).
     Invariants
         - always a permutation of key, always ≠ key, exactly two positions differ;
+        - if every letter digram holds a letter in key, every letter digram holds a letter
+          in the result, so the rule holds along a whole annealing run (S05);
+        - every allowed pair can be drawn, a forbidden pair never;
+        - mutate_substitution(k, rng) and mutate_substitution(k, rng, ∅) give the same
+          result for equal rng states (the default keeps K18's call mutate(key, rng));
         - the same rng state gives the same result.
 
     Pseudocode
-        i ← uniform integer in 0 … 35 from rng
-        j ← uniform integer in 0 … 34 from rng
-        IF j ≥ i THEN j ← j + 1 END                ⟵ j ≠ i without a retry loop
+        REPEAT
+            i ← uniform integer in 0 … 35 from rng
+            j ← uniform integer in 0 … 34 from rng
+            IF j ≥ i THEN j ← j + 1 END            ⟵ j ≠ i without a retry
+            forbidden ← ( key[i] is a digit AND j ∈ letter_digrams )
+                        OR ( key[j] is a digit AND i ∈ letter_digrams )
+        UNTIL NOT forbidden                        ⟵ rejection keeps the draw uniform
         RETURN swap_symbols(key, i, j)
 
     Hints
+        - Rejection sampling over the uniform ordered pairs is uniform over the allowed
+          unordered pairs, because the condition is symmetric in i and j. It always ends:
+          two positions that both hold letters form an allowed pair, and a key has 26
+          letters. Expected draws: 630 / (number of allowed pairs); with 26 letter digrams
+          that all hold letters only letter–letter swaps among them and swaps among the
+          other 10 cells are allowed, 325 + 45 = 370 pairs, ≈ 1.7 draws per call.
+        - With the empty set no pair is rejected, so the loop consumes exactly the random
+          numbers of the old K37: a seed reproduces the old runs (SPEC_ADFGVX §9.2).
+        - letter_digrams is a frozenset: membership is O(1). Do not recompute it here; K41
+          computes it once per run with K42 and binds it (closure or functools.partial).
+        - Swaps of two digits, or of two cells whose digrams never occur, do not change the
+          score (Δ = 0, always accepted by K16); they are allowed swaps and are drawn like
+          the others (uniform over the allowed pairs, S05).
         - Drawing i and j independently from 0 … 35 can give i = j, which K36 rejects;
           either redraw or use the shift trick of the pseudocode (rng.sample of two
           positions also works).
         - Only swaps are used [S XB5]: unlike Playfair there are no row/column moves,
           because rows and columns of the ADFGVX square have no meaning for the cipher.
-        - Every call consumes random numbers from rng; this makes a seed reproduce a run
-          exactly (SPEC_ADFGVX §9.2).
 
-    Complexity: O(36).
-    References: SPEC_ADFGVX.md §4.6, §8.4, §12.6; ASSUMPTIONS.md XB5.
+    Complexity: O(36) expected (O(1) per draw plus the copy of K36).
+    References: SPEC_ADFGVX.md §4.6, §8.4, §12.6 (decision S05); ASSUMPTIONS.md XB5, XA8 (b);
+    DECISIONS.md S05, D36, D37.
     """
     i = rng.randint(0, 35)
     j = rng.randint(0, 34)
@@ -127,7 +158,9 @@ def frequency_rank_key(intermediate: str, unigram: NGramTable) -> str:
           only through the annealing rng, SPEC_ADFGVX §8.3);
         - on "ADADADFG" with the en table: key[1] (digram AD, 3 times) is the most probable
           letter, key[15] (FG, once) the second most probable, key[26:] = "0123456789"
-          (all other digrams have count 0, so they follow in index order 0, 2, 3, …).
+          (all other digrams have count 0, so they follow in index order 0, 2, 3, …);
+        - every letter digram of intermediate (K42, the same ranking and tie rule) holds a
+          letter, as K41 requires of its initial key (decision S05).
 
     Pseudocode
         counts ← 36 zeros
@@ -142,16 +175,16 @@ def frequency_rank_key(intermediate: str, unigram: NGramTable) -> str:
     Hints
         - The key is indexed by DIGRAM INDEX d = 6·row + column (row label first), the same
           index as the square string, so the result can be used directly as the square.
-        - Digits go after the letters (answer QX13): the tables give them no frequency and
-          the digit penalty P (K39) punishes them, so the search should start with letters
-          everywhere a frequent digram is.
+        - Digits go after the letters (answer QX13): the tables give them no frequency.
+          With decision S05 this also gives every letter digram (K42) a letter, which K37
+          then keeps for the whole run; the body needs no change for S05.
         - Ties as D28: equal counts → lower digram index first; equal probabilities →
           alphabetical. Sorting with a tuple key handles both.
         - This is a starting point only; phase 2 (K41) does the real work. With 1 733
           symbols the frequency ranks of E, T, A, … are only roughly right.
 
     Complexity: O(N + 36 log 36).
-    References: SPEC_ADFGVX.md §4.6, §8.3, §12.6; ASSUMPTIONS.md XB5 (answer QX13);
+    References: SPEC_ADFGVX.md §4.6, §8.3, §12.6; ASSUMPTIONS.md XB5 (answer QX13), XA8 (b);
     docs/LANGUAGE_DATA.md §1; course notes [N] p. 17 (frequency analysis).
     """
     counts = [0] * 36
@@ -191,7 +224,8 @@ def symbol_score(text: str, table: NGramTable, digit_penalty: float) -> float:
     Contract
         text          : candidate plaintext over SYMBOLS = A–Z 0–9 (any length, may be "").
         table         : the 4-gram NGramTable of one language (A–Z only, no digits).
-        digit_penalty : P ≤ 0, nats per digit (default −60, flag --digit-penalty).
+        digit_penalty : P ≤ 0, nats per digit (default 0 since decision S05, flag
+                        --digit-penalty).
         returns       : Σ_r ngram_score(R_r, table) + P · #digits(text), where R_1 … R_m
                         are the MAXIMAL runs of letters of text (digits separate runs and
                         belong to none) [S XA8 (a)].
@@ -220,10 +254,10 @@ def symbol_score(text: str, table: NGramTable, digit_penalty: float) -> float:
         - NEVER pass a string with a digit to K08 ngram_score: it computes ord(c) − 65,
           which is negative for a digit and silently reads a wrong table entry
           (SPEC_ADFGVX §6). Split at the digits first.
-        - The digit rule [S XA8]: one isolated digit removes at most four 4-grams from the
-          sum, so P must lie between 4 × the table floor and 4 × a typical 4-gram,
-          ≈ −80 < P < −40; with a weaker penalty (−12 in the prototype) the search hides
-          letters in digits (docs/ADFGVX_MODEL.md §8).
+        - The digit rule [S XA8 (b)], decision S05: K37 never puts a digit on a letter
+          digram (K42), so inside one run the number of digit POSITIONS is fixed by the
+          text and P · #digits is the same constant for every key: P no longer steers the
+          search (default 0). The old window ≈ −80 < P < −40 of XA8 (a) no longer applies.
         - Units: natural log, SUM over the whole text (≈ 1 730 4-grams for Opgave 3) —
           unlike the 600-letter sum of Playfair. Do not average here (K40 does).
         - Speed (SPEC_ADFGVX §13.1): K41 calls this ≈ 60 000 times per run; keep the text
@@ -291,36 +325,54 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
                         rng: random.Random, params: Phase2Params,
                         on_step: Callable[[StepInfo], None] | None = None,
                         ) -> AnnealResult[str]:
-    """K41 — one simulated-annealing run for the square, one language.
+    """K41 — one simulated-annealing run for the square, one language; the letter digrams
+    keep their letters (decision S05).
 
     Contract
         intermediate : the candidate's intermediate text (K24 of the ciphertext with the
                        phase-1 order), even length, over LABELS.
         table        : 4-gram NGramTable of the run's language.
-        initial_key  : the start key (K38's frequency-rank key, passed in).
+        initial_key  : the start key (K38's frequency-rank key, passed in). Precondition:
+                       every letter digram of intermediate (K42) holds a letter; K38's key
+                       does. Not checked (D37): with another key the rule holds only for the
+                       cells K37 moves.
         rng          : explicit random.Random of this run (derived seed, SPEC_ADFGVX §9.2).
         params       : Phase2Params(t0, t_step, iterations_per_step, digit_penalty);
-                       defaults 20.0, 0.2, 600, −60.0.
+                       defaults 20.0, 0.2, 600, 0.0 (decision S05).
         on_step      : passed through to anneal (progress with -v).
         returns      : the AnnealResult of K18 anneal run with
                          state    = substitution key (36-symbol string), initial_key;
                          score    = key ↦ symbol_score(polybius_decode(intermediate, key),
                                                        table, params.digit_penalty)  (K39 on K26);
-                         mutate   = mutate_substitution (K37);
+                         mutate   = key, r ↦ mutate_substitution(key, r, letters)    (K37)
+                                    with letters = letter_digrams(intermediate)      (K42),
+                                    computed ONCE per run;
                          schedule = linear_schedule(t0, t_step, iterations_per_step) (K17).
     Invariants
         - best_score = K39 of the decryption with best_state (the full-text SUM in nats);
         - iterations = 100 × 600 = 60 000 with the defaults; T_0 = 20.0 … T_99 = 0.2;
+        - (S05, with the precondition) every letter digram holds a letter in best_state, so
+          the decryption contains exactly max(0, n − 26) different digit symbols, n = the
+          number of different digrams of intermediate; no digit at all if n ≤ 26;
         - with the right order and language the prototype reached 100 % of the letters in
           11 of 12 runs (docs/ADFGVX_MODEL.md §8); the test asks ≥ 99 % within 3 restarts.
 
     Pseudocode
         schedule ← linear_schedule(params.t0, params.t_step, params.iterations_per_step)
+        letters ← letter_digrams(intermediate)                      ⟵ K42, once per run
         DEFINE score_of(key) AS
             symbol_score( polybius_decode(intermediate, key), table, params.digit_penalty )
-        RETURN anneal(initial_key, score_of, mutate_substitution, schedule, rng, on_step)
+        DEFINE mutate(key, r) AS mutate_substitution(key, r, letters)
+        RETURN anneal(initial_key, score_of, mutate, schedule, rng, on_step)
 
     Hints
+        - K18 calls mutate(state, rng) with two arguments: bind the letter digrams with a
+          closure (as score_of) or functools.partial(mutate_substitution,
+          letter_digrams=letters). Do not change K18 (shared with Opgave 2).
+        - With S05 the digit term P · #digits of K39 is the same for every key of the run
+          (the digit cells are fixed by the text), so P does not steer the search; it only
+          shifts the score. The default P = 0 leaves the score of a text without digits
+          unchanged.
         - Temperature scale: T is in nats of a ≈ 1 730-term SUM; one swap typically changes
           the sum by tens to hundreds of nats; T = 20 → 0.2 [S XB5]. If you change the log
           base, use the average, or score fewer symbols, t0 and t_step must change too
@@ -337,12 +389,15 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
         - Use only rng (passed to anneal) for randomness; never random.* globals.
         - The digit values in the result are arbitrary (the score depends only on how many
           digits there are), and the symbols of digrams that never occur are undetermined;
-          the infrastructure marks both (answer QX17). Do not try to fix them here.
+          the infrastructure marks both (answer QX17). Do not try to fix them here. Under
+          S05 a true digit can be read as a letter if its digram is among the 26 most
+          frequent, and a rare letter as a digit if it is not (S05: the accepted trade-off).
 
     Complexity: O(I · cost(score)) for I = Σ iterations of the schedule; O(N) per score
     without the incremental update.
-    References: SPEC_ADFGVX.md §4.6, §8.1–8.5, §12.6, §13.1; ASSUMPTIONS.md XB5, XA8;
-    docs/ADFGVX_MODEL.md §8; docs/SPEC.md §7.3–7.4 (K16–K18).
+    References: SPEC_ADFGVX.md §4.6, §8.1–8.5, §12.6, §13.1 (decision S05); ASSUMPTIONS.md
+    XB5, XA8 (b); DECISIONS.md S05, D36, D37; docs/ADFGVX_MODEL.md §8; docs/SPEC.md §7.3–7.4
+    (K16–K18).
     """
 
     import numpy as np
@@ -362,3 +417,54 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
     schedule = linear_schedule(params.t0, params.t_step, params.iterations_per_step)
     return anneal(initial_key, score_of, mutate_substitution, schedule, rng, on_step)
 
+
+# STUDENT KERNEL
+def letter_digrams(intermediate: str) -> frozenset[int]:
+    """K42 — the letter digrams of an intermediate text: the min(n, 26) most frequent
+    digrams, which always hold letters in phase 2 (decision S05).
+
+    Contract
+        intermediate : the candidate's intermediate text, over LABELS = A D F G V X; odd
+                       length or a letter outside ADFGVX → ValueError.
+        returns      : the set of digram indices d = 6·row + column (row label first, as
+                       the square string) of the min(n, 26) most frequent digrams, where n
+                       is the number of DIFFERENT digrams that occur:
+                         a_d    = count of digram d in intermediate, d = 0 … 35
+                         order  = the d with a_d > 0, sorted by (−a_d, d)  (ties: lower index)
+                         result = the first min(n, 26) entries of order, as a frozenset.
+    Invariants
+        - exactly min(n, 26) elements, each an occurring digram (a_d > 0);
+        - every member occurs at least as often as every occurring non-member;
+        - n ≤ 26 → all occurring digrams (the plaintext then gets no digit); n > 26 → the
+          n − 26 rarest occurring digrams are the only ones that can hold digits;
+        - "" → the empty set; all 36 digrams once each → {0, 1, …, 25} (ties by index, D28);
+        - the same ranking and tie rule as K38, so K38's key gives every member a letter;
+        - depends only on the digram counts: no key, no table, no randomness.
+
+    Pseudocode
+        IF length(intermediate) is odd THEN FAIL with ValueError
+        counts ← 36 zeros
+        FOR EACH pair (r, c) of intermediate at even offsets DO
+            IF r or c is not one of A D F G V X THEN FAIL with ValueError
+            counts[6 · index(r) + index(c)] ← counts[6 · index(r) + index(c)] + 1
+        END
+        occurring ← the d in 0 … 35 with counts[d] > 0, sorted by ( −counts[d] , d )
+        RETURN the set of the first min(length(occurring), 26) entries of occurring
+
+    Hints
+        - Same counting and the same tie rule as K38 (D28); only digrams that occur are
+          ranked here, so a text with fewer than 26 different digrams gives a smaller set.
+        - Check the odd length explicitly: pairing by index (as K38 does) would raise an
+          IndexError, not the ValueError of this contract.
+        - Return a frozenset: K41 computes it once per run and K37 tests membership at every
+          iteration (O(1)).
+        - Why 26 (S05): the plaintext alphabet has 26 letters, and a symbol among the 26 most
+          frequent of a real text is a letter. With the old rule XA8 (a) a letter that
+          occurs once (fr K, it W) could become a digit, because its four 4-grams scored
+          worse than the penalty P = −60.
+
+    Complexity: O(N + 36 log 36), N = length(intermediate).
+    References: SPEC_ADFGVX.md §4.6, §8.3, §8.4, §8.5, §12.6 (decision S05); ASSUMPTIONS.md
+    XA8 (b); DECISIONS.md S05, D28, D36.
+    """
+    raise NotImplementedError("student kernel: letter_digrams")
