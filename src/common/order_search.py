@@ -70,7 +70,7 @@ def swap_two_columns(p: Positions, i: int, j: int) -> Positions:
     l = len(p)
     if not (0 <= i < l and 0 <= j < l and i != j):
         raise ValueError("index out of range")
-    q = copy.copy(p)
+    q = list(p)
     q[i], q[j] = q[j], q[i]
     return tuple(q)
 
@@ -158,7 +158,7 @@ def swap_column_blocks(p: Positions, i: int) -> Positions:
     """
 
     l = len(p)
-    if not (0 <= i < l - 4):
+    if not (0 <= i <= l - 4):
         raise ValueError("index out of range")
 
     q = list(p)
@@ -271,7 +271,7 @@ def order_neighbours(p: Positions, rng: random.Random) -> list[Positions]:
                 add_neighbour(move_one_column(p, i, j))
 
     # K32: swap_column_blocks
-    for i in range(l):
+    for i in range(l - 3):
         add_neighbour(swap_column_blocks(p, i))
 
     # K33: move_column_block
