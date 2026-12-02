@@ -45,3 +45,5 @@ kernels K01–K20 (functions marked `# STUDENT KERNEL`, SPEC.md §1) and K21–K
 | `README.md` (section "Opgave 3 (ADFGVX)", title and intro line) | `prompts/07_adfgvx_infrastructure.md` | 2026-12-01 | install, run, test, benchmark, expected runtime, status |
 | `dev_notes/DECISIONS.md` (D15–D35 and the intro line) | `prompts/07_adfgvx_infrastructure.md` | 2026-12-01 | agent decisions of SPEC_ADFGVX §14 copied into the template format, with notes for decisions E1–E3 |
 | `AI_USAGE.md` (these rows, the intro sentence) | `prompts/07_adfgvx_infrastructure.md` | 2026-12-01 | bookkeeping |
+| `tests/adfgvx/test_end_to_end.py` (`test_end_to_end`, `test_results_do_not_depend_on_workers`: exit-code check only) | `prompts/08_testfix.md` | 2026-12-02 | `assert code == 0, err` moved before the result files are read, so a failed solve reports the CLI error instead of `FileNotFoundError`; no kernel or expected value changed |
+| `AI_USAGE.md` (this row and the previous one) | `prompts/08_testfix.md` | 2026-12-02 | bookkeeping |

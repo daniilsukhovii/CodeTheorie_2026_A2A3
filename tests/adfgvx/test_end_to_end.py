@@ -83,10 +83,11 @@ def test_end_to_end(length: int, fixture_plaintexts: dict[str, str], data_dir: P
     (sᵀ, p′) for even L; only the plaintext is compared)."""
     plain, _, _, cipher = message(length, fixture_plaintexts)
     code, out = solve_cli(tmp_path, cipher, data_dir, "--workers", str(WORKERS))
-    shared_fakes.reraise_stub_exit(code, capsys.readouterr().err)
+    err = capsys.readouterr().err
+    shared_fakes.reraise_stub_exit(code, err)
+    assert code == 0, err  # before reading out/: a failed solve writes no result files
     found = (out / "plaintext.txt").read_text().strip()
     assert found in {plain, plain[1:] + plain[0], plain[-1] + plain[:-1]}
-    assert code == 0
 
 
 @pytest.mark.data
@@ -100,7 +101,9 @@ def test_results_do_not_depend_on_workers(fixture_plaintexts: dict[str, str], da
     for workers in (1, 3):
         code, out = solve_cli(tmp_path / f"w{workers}", cipher, data_dir, "--workers",
                                  str(workers), "--languages", "en,de", "--max-runs", "4")
-        shared_fakes.reraise_stub_exit(code, capsys.readouterr().err)
+        err = capsys.readouterr().err
+        shared_fakes.reraise_stub_exit(code, err)
+        assert code == 0, err  # before reading out/: a failed solve writes no result files
         files = []
         for name in ("phase1.csv", "runs.csv"):
             rows = list(csv.reader((out / name).open()))
