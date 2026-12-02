@@ -302,9 +302,10 @@ the result's `key.json`:
 
 | What | Runs | Wall time | Source |
 |---|---|---|---|
-| `solve` of Opgave 3, best case (solved in round 0) | 600 climbs + 12 | ≈ 14 s (14.0 s: phase 1 6.5 s, phase 2 6.4 s; one run ≈ 3.6 s) | `results/adfgvx-solve-20240228/` |
+| `solve` of Opgave 3, best case (solved in round 0) | 600 climbs + 12 | ≈ 14 s (13.9 s: phase 1 6.2 s, phase 2 6.7 s; one run ≈ 3.6 s) | `results/adfgvx-solve-20240228/` |
+| the same with `--workers 3` | 600 climbs + 12 | ≈ 20 s (20.1 s: phase 1 11.7 s, phase 2 7.3 s; one run ≈ 1.5 s) | `results/adfgvx-repro/` |
 
 The worst case (no run solved: 5 rounds, 60 runs) is not measured; with the measured round
-time it is ≈ 6.5 s + 5 × 6.4 s ≈ 40 s at 12 workers, far below the 20-minute target. The
+time it is ≈ 6.2 s + 5 × 6.7 s ≈ 40 s at 12 workers (≈ 48 s at 3 workers), far below the 20-minute target. The
 planning prototype (docs/ADFGVX_MODEL.md §8, SPEC_ADFGVX §13.3) was slower (one phase-2
 run ≈ 12–25 s). For other machines run the benchmark above.
