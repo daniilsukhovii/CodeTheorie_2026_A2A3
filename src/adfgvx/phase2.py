@@ -413,6 +413,30 @@ def search_substitution(intermediate: str, table: NGramTable, initial_key: str,
     (K16–K18).
     """
 
+    # Fast score (AUD3-5, AUD3-16). score_of(key) computes the same value as K39 ∘ K26,
+    #     symbol_score(polybius_decode(intermediate, key), table, params.digit_penalty),
+    # without building the plaintext string:
+    #   1. Digram indices: idx[k] = 6·idx(row label) + idx(column label) of the k-th digram
+    #      (pairs at even offsets, row label first). They do not depend on the key, so they
+    #      are computed once per run; key[idx[k]] is then the k-th plaintext symbol, exactly
+    #      the lookup square[d] of K26.
+    #   2. code − 65: c[k] = ASCII code of key[idx[k]] − 65, so A … Z → 0 … 25 (the letter
+    #      index of the table) and the digits '0' … '9' (codes 48 … 57) → −17 … −8;
+    #      `letter = c >= 0` therefore marks the letter positions.
+    #   3. Window mask: ok[k] is true iff the four symbols at k … k+3 are all letters.
+    #      These windows are exactly the 4-grams inside the maximal letter runs R_r of
+    #      K39: a window that contains a digit belongs to no run, and a run shorter than 4
+    #      has no window, so it contributes 0 as in K39.
+    #   4. 4-gram index: g = ((c0·26 + c1)·26 + c2)·26 + c3, the position of the 4-gram
+    #      in table.logp (first letter most significant, the index K08 rolls). For a
+    #      window with a digit g is meaningless (possibly negative), but g[ok] drops it
+    #      before logp is indexed. Hence Σ logp[g[ok]] = Σ_r ngram_score(R_r, table).
+    #   5. P · #digits: (~letter).sum() counts the digit positions of the plaintext, so
+    #      p * (~letter).sum() is the digit term P · #digits(text) of K39.
+    # Steps 1–5 give K39 ∘ K26 up to floating-point rounding (numpy adds the terms in
+    # another order than the run-by-run sum of K39); test C3 checks this equivalence.
+    # Unlike K26, score_of does not check that key is a square: every key of the run is
+    # initial_key after K37 swaps, so it stays a permutation of SYMBOLS.
     import numpy as np
     lbl = {c: i for i, c in enumerate(LABELS)}
     idx = np.array([
