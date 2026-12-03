@@ -49,7 +49,7 @@ def positions_to_abc_keyword(p: Sequence[int]) -> str:
 def reading_order(p: Sequence[int]) -> tuple[int, ...]:
     """Grid columns in reading order: ``σ[k - 1]`` is the grid column with position ``k``.
 
-    For messages only (``-v`` output); the kernels compute this themselves (answer QX12).
+    For tests and messages; the kernels compute this themselves (answer QX12).
     """
     if not is_positions(p):
         raise ValueError(f"not a position tuple: {tuple(p)}")

@@ -8,7 +8,8 @@ and receives K29 as a callable (D15).
 
 numpy MAY be used inside K27-K29, imported inside the function body, never at module
 level (D30, answer QX06): ``encrypt``, ``decrypt``, ``check`` and ``morse`` must run
-without numpy.
+without numpy. Today K27-K29 do not use it; ``solve`` needs numpy because the phase-2
+kernel K41 uses it (decision S08, AUD3-4).
 """
 import itertools
 from collections import Counter

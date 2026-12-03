@@ -21,7 +21,7 @@ from src.adfgvx.check import (
 )
 from src.adfgvx.cipher import decrypt_parts, encrypt_parts, normalise_plaintext
 from src.adfgvx.kernels import AdfgvxKernels
-from src.adfgvx.keys import TranspositionKey, normalise_keyword, parse_order
+from src.adfgvx.keys import TranspositionKey, parse_keyword, parse_order
 from src.adfgvx.morse import InputFormat, encode_morse
 from src.adfgvx.phase1 import Phase1Params
 from src.adfgvx.phase2 import Phase2Params
@@ -100,8 +100,7 @@ def write_output(args: argparse.Namespace, lines: Sequence[str]) -> None:
 def resolve_key(args: argparse.Namespace, kernels: AdfgvxKernels) -> TranspositionKey:
     """--keyword (§10.3 steps 1-6, then K21) or --order (D23)."""
     if args.keyword is not None:
-        word, warnings = normalise_keyword(args.keyword)
-        return TranspositionKey(tuple(kernels.keyword_positions(word)), word, warnings)
+        return parse_keyword(args.keyword, kernels)
     return parse_order(args.order)
 
 

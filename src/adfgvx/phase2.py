@@ -5,6 +5,9 @@ digrams K42: the min(n, 26) most frequent digrams always hold letters). A **subs
 key** is a square string (36 symbols): the symbol of digram index ``d`` is ``key[d]``, so
 the key found by phase 2 *is* the square. The search reuses the shared kernels K08
 ``ngram_score`` (inside K39) and K16-K18 (inside K41).
+
+numpy MAY be used inside K41 (and K27-K29), imported inside the function body, never at
+module level (D30; decision S08, AUD3-4); K41 uses it, which is why ``solve`` needs numpy.
 """
 import random
 from collections.abc import Callable
@@ -236,7 +239,7 @@ def symbol_score(text: str, table: NGramTable, digit_penalty: float) -> float:
                         --digit-penalty).
         returns       : Σ_r ngram_score(R_r, table) + P · #digits(text), where R_1 … R_m
                         are the MAXIMAL runs of letters of text (digits separate runs and
-                        belong to none) [S XA8 (a)].
+                        belong to none) [S XA8 (a), kept in (b)].
     Invariants
         - a text without digits: symbol_score(t) = ngram_score(t) (K08);
         - "AB1CDEF" → ngram_score("CDEF") − 60 (the run "AB" is shorter than 4 and

@@ -187,7 +187,7 @@ def format_summary(result: SolveResult) -> str:
         how = "max runs used"
     lines += [
         f"Phase 2: {len(result.runs)} of max {cfg.max_runs} runs ({how}), workers "
-        f"{cfg.workers}, wall {result.phase2_seconds:.1f} s, CPU {result.cpu_seconds:.1f} s",
+        f"{cfg.workers}, wall {result.phase2_seconds:.1f} s",
         f"{'lang':<6}{'L':<4}{'best avg/4gram':<16}{'runs':<6}{'solved':<8}"
         f"plaintext (first {PREVIEW_SYMBOLS} symbols)",
     ]
@@ -203,6 +203,7 @@ def format_summary(result: SolveResult) -> str:
     else:
         verdict = f"NOT SOLVED (best avg {best.full_avg:.3f} < threshold {cfg.threshold:.3f})"
     lines += [
+        f"CPU (whole solve): {result.cpu_seconds:.1f} s",
         f"Best: {best.language:<4} {verdict}",
         f"Transposition key: L = {best.key_length}, positions {positions_text(best.positions)}"
         f", keyword (A, B, C, …) {positions_to_abc_keyword(best.positions)}",

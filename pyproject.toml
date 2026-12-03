@@ -7,7 +7,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
-adfgvx = ["numpy", "wordninja"]  # Opgave 3: numpy for solve (K27-K29), wordninja for --split-words
+adfgvx = ["numpy", "wordninja"]  # Opgave 3: numpy for solve (K41; allowed in K27-K29), wordninja for --split-words
 
 [project.scripts]
 playfair = "src.playfair.cli:main"

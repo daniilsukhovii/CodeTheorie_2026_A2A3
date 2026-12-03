@@ -8,6 +8,7 @@ answers), draws a number from the rng it is given, or raises a fixed exception.
 
 import functools
 import random
+import time
 from collections.abc import Callable, Mapping, Sequence
 
 from src.adfgvx.kernels import AdfgvxKernels
@@ -158,3 +159,26 @@ def default_fake_kernels() -> AdfgvxKernels:
 
 def mismatch_fake_kernels() -> AdfgvxKernels:
     return fake_kernels(polybius_encode=mismatch_encode)
+
+
+def interrupting_climb_order(initial: Positions, score: Callable[[Positions], float],
+                             rng: random.Random) -> ClimbResult:
+    """Every climb raises KeyboardInterrupt (a Ctrl-C in phase 1; workers = 1)."""
+    raise KeyboardInterrupt
+
+
+def interrupting_search_substitution(intermediate: str, table: NGramTable, initial_key: str,
+                                     rng: random.Random, params: object,
+                                     on_step: object = None) -> AnnealResult[str]:
+    """Like fake_search_substitution, but a run in language ``de`` raises KeyboardInterrupt
+    (a Ctrl-C during that run; workers = 1)."""
+    if table.language == "de":
+        raise KeyboardInterrupt
+    return fake_search_substitution(intermediate, table, initial_key, rng, params, on_step)
+
+
+def sleeping_climb_order(initial: Positions, score: Callable[[Positions], float],
+                         rng: random.Random) -> ClimbResult:
+    """fake_climb_order after a sleep of 0.2 s: wall time without CPU time."""
+    time.sleep(0.2)
+    return fake_climb_order(initial, score, rng)

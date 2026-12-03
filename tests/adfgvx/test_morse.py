@@ -98,12 +98,33 @@ def test_misprinted_course_ciphertext() -> None:
 
 
 def test_letters_warnings() -> None:
-    """SPEC_ADFGVX §10.2 letters steps 2-3 (letter input keeps these rules, decision E2)."""
+    """SPEC_ADFGVX §10.2 letters steps 2-3 (change 12, decision S08): leading and trailing
+    whitespace is removed silently; inner whitespace gives the warning with its count."""
     v = validate_ciphertext("dxgx FFDG\n")
     assert v.text == "DXGXFFDG" and v.format is InputFormat.LETTERS
-    assert v.warnings == ("removed 2 whitespace characters from the ciphertext",
+    assert v.warnings == ("removed 1 whitespace characters from the ciphertext",
                           "converted 4 lower-case letters to upper case")
+    assert v.removed_whitespace == 1
     assert validate_ciphertext("").text == "" and validate_ciphertext("  ").text == ""
+    assert validate_ciphertext("  ").warnings == ()
+
+
+@pytest.mark.parametrize("raw", ["DXGXFFDG\n", "  DXGXFFDG", "\tDXGXFFDG \r\n", "DXGXFFDG"])
+def test_letters_outer_whitespace_is_silent(raw: str) -> None:
+    """SPEC_ADFGVX §10.2 letters step 2 (change 12, decision S08, AUD3-11): a letters file
+    with a final newline (as written by ``encrypt -o`` or ``morse -o``) gives no warning."""
+    v = validate_ciphertext(raw)
+    assert v.text == "DXGXFFDG" and v.warnings == () and v.removed_whitespace == 0
+
+
+@pytest.mark.parametrize(("raw", "count"), [(" DX GX\n", 1), ("DX GX\tFF\n\nDG\n", 4),
+                                            ("\nD X G X\n", 3)])
+def test_letters_inner_whitespace_warns(raw: str, count: int) -> None:
+    """SPEC_ADFGVX §10.2 letters step 2 (change 12): whitespace between the first and the
+    last letter is still removed with the warning, counted without the outer whitespace."""
+    v = validate_ciphertext(raw)
+    assert v.warnings == (f"removed {count} whitespace characters from the ciphertext",)
+    assert v.removed_whitespace == count
 
 
 def test_encoder_and_round_trip() -> None:

@@ -492,6 +492,8 @@ Analysis: faster tests; a positive penalty would reward digits
 
 Change: `--key-lengths` flag (default 1–10); `--digit-penalty ≤ 0` (the XA8 window ≈ −80 < P < −40 is guidance, not checked; answer QX03); numeric flag checks of §11.1
 
+Note (2026-12-02, prompt 12): the check `P ≤ 0` stays; the default of `--digit-penalty` is −60 (decision S06, which amends D27 and D39; between S05 and S06 it was briefly 0). The XA8 window no longer applies since decision S05.
+
 Decision: accepted
 ***
 ## D28 — IoC conventions, K38 tie rules, K40 and `full_avg = −inf`
@@ -698,7 +700,7 @@ Change: `AdfgvxKernels` and the fakes are unchanged; K42 is reached through the 
 
 Decision: accepted
 ***
-## D39 — digit penalty default 0; flags, files and formula tests unchanged
+## D39 — digit penalty default 0; flags, files and formula tests unchanged (superseded by S06)
 
 Phase: SPEC_ADFGVX.md §14 (agent design decisions), within decision S05 (prompts/09_adfgvx_digit_rule.md)
 
@@ -740,6 +742,44 @@ Change: `DIGIT_PENALTY = −60.0` (as before S05, answer QX03); S05 (letter digr
 Measured: wrong candidates fall to ≈ −16.5 … −17.4 (not solved), the right runs keep the same
 key and the same score when they have no digits; `pytest tests/adfgvx`: 289 passed. SPEC,
 README and the default test updated; D27 and D39 amended.
+
+Decision: accepted
+***
+
+## S07 — Deadline of Opgaven 2 and 3 moved to 8 December 2026
+
+Phase: Opgave 3, after the audit of prompt 11
+
+Date: 2026-12-02
+
+Who: Daniil Sukhovii
+
+How found: AUD3-2 of prompts/11_adfgvx_audit_answer.md: `assignment/instructions.txt` says "DEADLINE = dinsdag 1 december", while CLAUDE.md and dev_notes/PLAN.md say Tuesday 8 December 2026, and no decision recorded the change.
+
+Context: `assignment/instructions.txt` is an older version of the assignment text with the old date.
+
+Change: the deadline of Opgaven 2 and 3 is Tuesday 8 December 2026. `assignment/instructions.txt` (the teacher's text) stays unchanged with its old date (1 December); CLAUDE.md and dev_notes/PLAN.md use the moved date.
+
+Decision: accepted
+***
+
+## S08 — Answers to the Opgave 3 audit (prompt 11)
+
+Phase: Opgave 3, after the audit of prompt 11 (applied by prompts/12_adfgvx_audit_fixes.md)
+
+Date: 2026-12-02
+
+Who: Daniil Sukhovii
+
+How found: the findings AUD3-1 … AUD3-20 of prompts/11_adfgvx_audit_answer.md.
+
+Change:
+- AUD3-1 (S-a): the 2-page report of Opgave 3 is written later by the student, as a PDF outside prompt 12.
+- AUD3-4 (S-c): numpy stays in K41. numpy is allowed in the `solve` kernels K27–K29 and K41 (imported inside the function body, D30); today only K41 uses it. The documents and tests follow the code.
+- AUD3-9 (S-d): the three validators of tests/adfgvx/test_phase2.py (digram counts, the K37 forbidden-pair condition, the K38 letter order) are allowed (note to ASSUMPTIONS XC5); the tests are not changed.
+- AUD3-11 (S-e): leading and trailing whitespace of a LETTERS ciphertext is removed silently, as decision E2 does for Morse; whitespace between the first and the last non-whitespace character still gives the warning.
+- AUD3-6 (S-f): the agent rewrites the Decision line of ASSUMPTIONS XA8 to "(b) with the default P = −60 (decisions S05 and S06)", keeping the original text.
+- AUD3-13 (S-g): AI_USAGE.md records the code-related agent work and the agent's answer files, not the planning documents (CLAUDE.md, PLAN.md, docs/*) or the prompt texts (rule S-h of prompts/05_audit_fixes.md); dev_notes/PLAN.md is therefore not added to the claude.ai cleanup row.
 
 Decision: accepted
 ***

@@ -106,3 +106,18 @@ def test_first_mismatch() -> None:
     assert first_mismatch("ADFG", "ADFG") is None
     assert first_mismatch("ADFG", "ADXG") == 3
     assert first_mismatch("AD", "ADF") == 3
+
+
+def test_check_letters_file_with_final_newline(tmp_path: Path,
+                                               capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC_ADFGVX §10.2 letters step 2 (change 12, decision S08, AUD3-11): the output of
+    ``morse`` (letters + final newline) read back by ``check`` gives no warning; an inner
+    space still warns."""
+    path = tmp_path / "letters.txt"
+    path.write_text(fakes.FAKE_CIPHERTEXT + "\n")
+    code, _, err = run(capsys, "check", str(path))
+    assert code == 0 and "Warning" not in err
+    path.write_text(fakes.FAKE_CIPHERTEXT[:4] + " " + fakes.FAKE_CIPHERTEXT[4:] + "\n")
+    code, _, err = run(capsys, "check", str(path))
+    assert code == 0
+    assert "Warning: removed 1 whitespace characters from the ciphertext" in err

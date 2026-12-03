@@ -349,6 +349,10 @@ Note (2026-12-01, decision E2 of prompts/07_adfgvx_infrastructure.md): leading a
 whitespace of a Morse input is ignored silently in both modes; whitespace inside the input
 gives the warning.
 
+Note (2026-12-02, prompt 12, decision S08 of dev_notes/DECISIONS.md, AUD3-11): the same holds
+for a LETTERS ciphertext: leading and trailing whitespace is removed silently; whitespace
+between the first and the last non-whitespace character still gives the warning.
+
 ***
 ## XA5 — Form of the transposition key
 
@@ -425,6 +429,10 @@ only be given to the remaining symbols (no penalty needed).
 symbol or more is reported as an error or as "?".
 (d) Model digits in the language score (needs new tables; high effort).
 
+Note (2026-12-02, prompt 12): option (b) says "(no penalty needed)"; the decision keeps a
+penalty in (b) (default P = −60, decision S06): within a run P does not steer the search,
+but it separates the runs of different candidates. The option text is kept as written.
+
 Analysis: One isolated digit removes at most four 4-grams, so it pays off only where the
 letter's four 4-grams sum to less than P.
 With P ≥ 4 × the floor (P less negative than ≈ −80), digits are not forced out completely:
@@ -436,7 +444,8 @@ digits cannot be identified (the digits in the output are an arbitrary permutati
 true ones), and their positions only partly.
 Not chosen: scoring every 4-gram that contains a digit as a constant c = −15 nats (= −60 / 4).
 
-Decision: (a), The default value is P = -60;
+Decision: (b) with the default P = −60 (decisions S05 and S06, 2026-12-02).
+Originally (2026-11-30): (a), The default value is P = -60;
 the additional flag option allows users to specify their own value;
 this is intended for cases where the assumed penalty value is incorrect.
 
@@ -629,6 +638,11 @@ wordninja is a flag option (disabled by default); wordninja: English model only,
 
 Decision: (b) + wordninja.
 
+Note (2026-12-02, prompt 12, decision S08 of dev_notes/DECISIONS.md, AUD3-4): numpy is used
+by the phase-2 kernel K41 (`search_substitution`), not by the phase-1 statistic; numpy is
+allowed in the `solve` kernels K27–K29 and K41 (imported inside the function body, D30);
+today only K41 uses it.
+
 ***
 ## XC2 — Performance target
 
@@ -693,6 +707,10 @@ re-encrypting the found plaintext with the found key gives the ciphertext back e
 [S C5] (lowest effort).
 
 Decision: (a)
+
+Note (2026-12-02, prompt 12, decision S08 of dev_notes/DECISIONS.md, AUD3-9): three
+validators in tests/adfgvx/test_phase2.py are allowed as independent validators: the digram
+counts (`digram_counts`), the K37 forbidden-pair condition, and the K38 letter order.
 
 ***
 ## XD. Trap cases

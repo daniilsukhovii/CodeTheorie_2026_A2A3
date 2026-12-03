@@ -28,17 +28,10 @@ from src.common.alphabet import AZ
 from src.common.langdata import LANGUAGES, NGramTable, load_table
 from src.common.rng import derive_seed, make_rng
 from src.common.scoring import average_ngram_score, ngram_score
-from tests.adfgvx.conftest import SQ
+from tests.adfgvx.conftest import SQ, digits_plaintext
 
 pytestmark = pytest.mark.kernel
 LETTERS_IN_KEY = 26  # S05: min(n, 26) letter digrams
-
-
-def digits_plaintext(fixture_texts: dict[str, str]) -> str:
-    """The en fixture with ``1200`` at 500 and ``2026`` at 1 200: 1 733 symbols, n = 28
-    different symbols (24 letters + 0 1 2 6), so n > 26 (SPEC_ADFGVX §12.6)."""
-    base = fixture_texts["en"][:1725]
-    return base[:500] + "1200" + base[500:1196] + "2026" + base[1196:]
 
 
 def digram_counts(intermediate: str) -> Counter[int]:
@@ -216,7 +209,7 @@ def test_frequency_rank_key_gives_letters_to_letter_digrams(
 
 @pytest.mark.data
 def test_symbol_score_values(en4: NGramTable) -> None:
-    """[S XA8 (a)], answer QX03 — SPEC_ADFGVX §8.1, §12.6."""
+    """[S XA8 (a), kept in (b)], answer QX03 — SPEC_ADFGVX §8.1, §12.6."""
     assert symbol_score("ABCDE", en4, -60.0) == pytest.approx(ngram_score("ABCDE", en4))
     assert symbol_score("AB1CDEF", en4, -60.0) == pytest.approx(ngram_score("CDEF", en4) - 60)
     assert symbol_score("", en4, -60.0) == 0.0
@@ -261,6 +254,7 @@ def test_search_substitution_per_language(lang: str, data_dir: Path,
     """SPEC_ADFGVX §8.5, §12.6; docs/ADFGVX_MODEL.md §8 (11/12 runs 100 %): right order,
     default parameters, K38 initial key, up to 3 restarts: ≥ 99 % of the symbols right;
     decision S05: a fixture has n ≤ 26 different symbols, so no result contains a digit."""
+    pytest.importorskip("numpy")  # K41 uses numpy (decision S08, AUD3-4)
     plain = fixture_plaintexts[lang]
     square = random_square(make_rng(derive_seed(2026, "adfgvx-fixture", "k41", lang)))
     intermediate = polybius_encode(plain, square)
@@ -286,6 +280,7 @@ def test_digits_are_the_rarest_symbols(data_dir: Path, fixture_texts: dict[str, 
     result has exactly n − 26 = 2 different digit symbols (asserted), and the letters are
     ≥ 95 % right (asserted). Which positions and values the digits get is recorded (printed
     with ``-s``)."""
+    pytest.importorskip("numpy")  # K41 uses numpy (decision S08, AUD3-4)
     plain = digits_plaintext(fixture_texts)
     assert len(plain) == 1733
     true_digits = [i for i, c in enumerate(plain) if c.isdigit()]
@@ -307,3 +302,20 @@ def test_digits_are_the_rarest_symbols(data_dir: Path, fixture_texts: dict[str, 
               f"positions holding a digit: {sum(i not in true_digits for i in found_digits)}; "
               f"digit values found: {''.join(found[i] for i in true_digits)} "
               f"(true: 12002026)")
+
+
+@pytest.mark.slow
+@pytest.mark.data
+def test_search_score_is_the_symbol_score(data_dir: Path,
+                                          intermediates: dict[str, str]) -> None:
+    """K41 contract invariant (SPEC_ADFGVX §8.5, §12.6; AUD3-5): best_score = K39 of the
+    decryption with best_state, here for the intermediate text with digits (n = 28),
+    P = −60 and a short schedule (2.0 → 1.0, 200 iterations per step)."""
+    pytest.importorskip("numpy")  # K41 uses numpy (decision S08, AUD3-4)
+    intermediate = intermediates["digits"]
+    table4, table1 = load_table(data_dir, "en", 4), load_table(data_dir, "en", 1)
+    params = Phase2Params(t0=2.0, t_step=1.0, iterations_per_step=200, digit_penalty=-60.0)
+    res = search_substitution(intermediate, table4, frequency_rank_key(intermediate, table1),
+                              make_rng(0), params)
+    expected = symbol_score(polybius_decode(intermediate, res.best_state), table4, -60.0)
+    assert abs(res.best_score - expected) <= 1e-6

@@ -27,7 +27,7 @@ class ValidatedCiphertext:
     tokens: int | None  # Morse: non-empty tokens; letters: None
     empty_tokens: int  # Morse slash mode: empty tokens removed with a warning; else 0
     terminator: bool  # Morse slash mode: a final '/' was accepted silently (answer QX16)
-    removed_whitespace: int  # whitespace removed with a warning (slash mode, letters)
+    removed_whitespace: int  # inner whitespace removed with a warning (slash mode, letters)
     lowercased: int  # letters input only
     warnings: tuple[str, ...]
 
@@ -56,8 +56,11 @@ def validate_ciphertext(raw: str, *, require_even: bool = True) -> ValidatedCiph
         if not c.isspace() and c not in allowed:
             raise InputError(f"'{c}' at position {position} is not an ADFGVX letter "
                              "(A D F G V X) or Morse code")
-    compact = "".join(c for c in raw if not c.isspace())
-    spaces = len(raw) - len(compact)
+    # leading and trailing whitespace: silent, as decision E2 for Morse (decision S08, AUD3-11);
+    # whitespace between the first and the last other character: removed with a warning
+    body = raw.strip()
+    compact = "".join(c for c in body if not c.isspace())
+    spaces = len(body) - len(compact)
     lowered = sum(1 for c in compact if c.islower())
     text = compact.upper()
     if require_even and len(text) % 2:

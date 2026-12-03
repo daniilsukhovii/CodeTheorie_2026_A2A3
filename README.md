@@ -150,8 +150,9 @@ is no longer representative; run the benchmark (§5) on another machine.
 | one run under full load, 12 workers | 1 | ≈ 105–112 s (mean per folder; single runs 55–122 s) | the six result folders of 2026-11-29 |
 | `solve`, best case (solved in round 0) | 6 | ≈ 110 s (108.5 s, 109.9 s) | `results/playfair-solve-Q/`, `results/playfair-solve-X/` |
 | `solve`, worst case (never solved, or `--exhaustive` up to the cap) | 60 | ≈ 10.5 min (625.6 s, 639.8 s; target ≤ 20 min) | `results/playfair-exhaustive-20240228/`, `results/playfair-exhaustive/` |
-| `pytest -m "not slow"` | — | ≈ 25 s (284 tests) | 2026-11-30 |
-| `pytest -m slow` | 6 synthetic solves + one `solve` (6 languages) | ≈ 6.3 min (378 s; one run per language ≈ 41–46 s, the CLI solve 117 s) | 2026-11-30 |
+| `pytest -m "not slow"` (Opgave 2 only, measured 2026-11-30) | — | ≈ 25 s (284 tests) | 2026-11-30 |
+| `pytest -m slow` (Opgave 2 only, measured 2026-11-30) | 6 synthetic solves + one `solve` (6 languages) | ≈ 6.3 min (378 s; one run per language ≈ 41–46 s, the CLI solve 117 s) | 2026-11-30 |
+| `pytest` (whole suite, Opgaven 2 and 3) | — | ≈ 11.6 min (696 s; 677 passed) | 2026-12-02 |
 
 With 12 workers the speculative execution (SPEC §8.4) runs round 1 alongside round 0, so
 the Opgave 2 result (12 runs, solved in round 1) took 113.8 s.
@@ -199,12 +200,13 @@ python -m src.adfgvx check assignment/03-OPGAVE-adfgvx.txt --result results/adfg
 ### Install
 
 ```bash
-pip install .[adfgvx]       # numpy (phase 1 of solve) and wordninja (--split-words)
+pip install .[adfgvx]       # numpy (solve: phase 2, kernel K41) and wordninja (--split-words)
 # or, without installing the project: pip install numpy wordninja
 ```
 
-numpy is needed only by `solve` and the benchmark; `encrypt`, `decrypt`, `check` and
-`morse` run on the standard library. `solve` without numpy stops at once with exit 2
+numpy is needed only by `solve` and the benchmark (the phase-2 kernel K41 uses it; the
+phase-1 kernels K27–K29 may use it and today do not; decision S08); `encrypt`, `decrypt`,
+`check` and `morse` run on the standard library. `solve` without numpy stops at once with exit 2
 (`Error: solve needs the package numpy (pip install .[adfgvx])`). The language data are the
 same as for Opgave 2 (§2 above; 1-grams and 4-grams are used).
 
@@ -231,7 +233,9 @@ Input rules (SPEC_ADFGVX §10): a ciphertext is Morse if it consists only of `.`
 and whitespace, otherwise ADFGVX letters. Morse with `/` separates codes only at `/`
 (whitespace inside is removed with a warning, leading/trailing whitespace and a final `/`
 are silent, `//` or a leading `/` give a warning); Morse without any `/` is separated by
-whitespace. An unknown Morse code, a letter other than A D F G V X, or an odd number of
+whitespace. In ADFGVX letters, leading and trailing whitespace (such as the final newline of
+a file written by `encrypt -o` or `morse -o`) is removed silently and whitespace between the
+letters with a warning (decision S08). An unknown Morse code, a letter other than A D F G V X, or an odd number of
 letters is an error (exit 3). Plaintext: letters, digits, whitespace and punctuation
 (removed silently); keyword: 1–10 letters (lower case and inner spaces accepted with a
 warning); `--order`: a permutation of 1..L; `--square`: repaired with a warning when a
@@ -272,8 +276,14 @@ pytest -m "kernel and slow" tests/adfgvx   # synthetic phase-1 and end-to-end so
 ruff check .
 ```
 
-Kernel tests name the SPEC_ADFGVX section they check; trap-case tests cite `[S XD#]`. Tests that call K27–K29 or run `solve` with the real
-kernels are skipped without numpy (`pytest.importorskip`).
+Measured on the development machine (12 logical CPUs, Python 3.14), 2026-12-02:
+`pytest -m "not slow"` (both Opgaven) ≈ 31 s (638 passed); `pytest -m slow tests/adfgvx`
+≈ 5.3 min (318 s, 32 passed: the synthetic phase-1 and end-to-end solves and the K41 tests); the
+whole `pytest` ≈ 11.6 min (696 s, 677 passed; see §6).
+
+Kernel tests name the SPEC_ADFGVX section they check; trap-case tests cite `[S XD#]`. Tests
+that call K41 or run `solve` with the real kernels are skipped without numpy
+(`pytest.importorskip`); the phase-1 tests (K27–K29) run without numpy.
 
 Where the kernels are (SPEC_ADFGVX §1; `src/kernels.py`, `ADFGVX_KERNELS`): K21–K24
 `src/common/transposition.py`, K25–K26 `src/adfgvx/square.py`, K27–K29

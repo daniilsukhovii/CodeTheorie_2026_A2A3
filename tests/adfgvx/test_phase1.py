@@ -1,5 +1,8 @@
 """Phase-1 statistic K27-K29 (kernel): SPEC_ADFGVX §7.1, §12.4; answer QX01,
 clarification C1. Fixture tests use the student's own encryption (K25 + K23).
+
+No numpy: K27-K29 do not use it today, so these tests run without it (decision S08,
+AUD3-4; numpy MAY be imported inside K27-K29, D30: then add ``pytest.importorskip``).
 """
 
 import math
@@ -9,16 +12,13 @@ import pytest
 from src.adfgvx.cipher import encrypt_text
 from src.adfgvx.kernels import AdfgvxKernels
 from src.adfgvx.keys import equivalent_positions
+from src.adfgvx.phase1 import digram_ioc, digram_pair_ioc, transposition_score
 from src.adfgvx.square import random_square
 from src.common.langdata import LANGUAGES
 from src.common.order_search import random_positions, swap_column_blocks
 from src.common.rng import derive_seed, make_rng
 from src.common.transposition import untranspose
 from tests.adfgvx.conftest import synthetic_key
-
-np = pytest.importorskip("numpy")  # answer QX06: tests that call K27-K29 need numpy
-
-from src.adfgvx.phase1 import digram_ioc, digram_pair_ioc, transposition_score  # noqa: E402
 
 pytestmark = pytest.mark.kernel
 

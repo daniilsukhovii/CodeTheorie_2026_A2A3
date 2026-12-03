@@ -32,6 +32,14 @@ def synthetic_key(*tag: str | int, length: int) -> tuple[str, Positions]:
     return random_square(rng), random_positions(rng, length)
 
 
+def digits_plaintext(fixture_texts: dict[str, str]) -> str:
+    """The en fixture with ``1200`` at 500 and ``2026`` at 1 200: 1 733 symbols, n = 28
+    different symbols (24 letters + 0 1 2 6), so n > 26 (SPEC_ADFGVX §12.6). Used by
+    test_phase2.py and test_end_to_end.py."""
+    base = fixture_texts["en"][:1725]
+    return base[:500] + "1200" + base[500:1196] + "2026" + base[1196:]
+
+
 def raise_if_stub(message: str) -> None:
     """A run that failed because a kernel is a stub -> NotImplementedError, so that
     ``pytest -m kernel`` fails only with NotImplementedError while kernels are missing."""

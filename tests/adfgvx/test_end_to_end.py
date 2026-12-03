@@ -26,7 +26,7 @@ from src.common.langdata import LANGUAGES
 from src.common.progress import Progress
 from src.common.transposition import Positions
 from tests import fakes as shared_fakes
-from tests.adfgvx.conftest import raise_if_stub, synthetic_key
+from tests.adfgvx.conftest import digits_plaintext, raise_if_stub, synthetic_key
 
 pytest.importorskip("numpy")  # answer QX06: solve with the real kernels needs numpy
 
@@ -50,6 +50,16 @@ def solve_cli(tmp_path: Path, cipher: str, data_dir: Path, *flags: str) -> tuple
     code = cli.main(["solve", str(path), "--seed", "1", "--data-dir", str(data_dir), "--out",
                      str(out), "-q", *flags])
     return code, out
+
+
+def assert_wrong_lengths_not_solved(out: Path, length: int) -> None:
+    """Decision S06 (AUD3-7): no run of a candidate whose key length is not the true L is
+    solved (runs.csv, column ``solved``)."""
+    rows = list(csv.DictReader((out / "runs.csv").open()))
+    wrong = [r for r in rows if int(r["key_length"]) != length]
+    solved = [(r["index"], r["key_length"], r["language"], r["full_avg"]) for r in wrong
+              if r["solved"] != "false"]
+    assert not solved, f"solved runs of a wrong key length: {solved}"
 
 
 @pytest.mark.parametrize("length", range(1, 11))
@@ -88,6 +98,7 @@ def test_end_to_end(length: int, fixture_plaintexts: dict[str, str], data_dir: P
     assert code == 0, err  # 0 = solved; only then is the plaintext compared
     found = (out / "plaintext.txt").read_text().strip()
     assert found in {plain, plain[1:] + plain[0], plain[-1] + plain[:-1]}
+    assert_wrong_lengths_not_solved(out, length)
 
 
 @pytest.mark.data
@@ -155,6 +166,7 @@ def test_even_key_length(fixture_plaintexts: dict[str, str], data_dir: Path, tmp
     shared_fakes.reraise_stub_exit(code, capsys.readouterr().err)
     assert code == 0
     assert (out / "plaintext.txt").read_text().strip() == plain
+    assert_wrong_lengths_not_solved(out, 6)
     meta = json.loads((out / "key.json").read_text())
     found = tuple(meta["transposition"]["positions"])
     assert found in {order, equivalent_positions(order)}
@@ -163,3 +175,33 @@ def test_even_key_length(fixture_plaintexts: dict[str, str], data_dir: Path, tmp
     # squares are compared only on the digrams that occur (and not on digits, §8.1)
     assert all(meta["square"]["key"][d] == expected[d] or digram_of_index(d) in unused
                or expected[d].isdigit() for d in range(36))
+
+
+@pytest.mark.data
+def test_end_to_end_with_digits(fixture_texts: dict[str, str], data_dir: Path,
+                                tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Answer QX03, decisions S05, S06 — SPEC_ADFGVX §8.1, §12.7 (AUD3-3): a plaintext with
+    digits (the en fixture with 1200 and 2026, n = 28 different symbols), L = 7 (odd, so no
+    equivalent key), encrypted with the student's own encryption, solved through the CLI
+    with --seed 1 and the defaults. The letters are ≥ 95 % right (or rotated by one symbol,
+    as test_end_to_end), the plaintext has exactly n − 26 different digit symbols, and no
+    run of a wrong key length is solved."""
+    plain = digits_plaintext(fixture_texts)
+    n = len(set(plain))
+    assert n == 28
+    square, order = synthetic_key("digits-e2e", 7, length=7)
+    cipher = encrypt_text(plain, square, order, AdfgvxKernels.default())
+    code, out = solve_cli(tmp_path, cipher, data_dir, "--workers", str(WORKERS))
+    err = capsys.readouterr().err
+    shared_fakes.reraise_stub_exit(code, err)
+    assert code == 0, err
+    meta = json.loads((out / "key.json").read_text())
+    assert meta["transposition"]["key_length"] == 7
+    found = (out / "plaintext.txt").read_text().strip()
+    assert len(found) == len(plain)
+    letters = [i for i, c in enumerate(plain) if c.isalpha()]
+    alignments = (found, found[-1] + found[:-1], found[1:] + found[0])  # [S XD15] rotation
+    match = max(sum(a[i] == plain[i] for i in letters) / len(letters) for a in alignments)
+    assert match >= 0.95, f"letters right: {match:.1%}"
+    assert len({c for c in found if c.isdigit()}) == n - 26
+    assert_wrong_lengths_not_solved(out, 7)

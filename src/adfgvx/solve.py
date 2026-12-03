@@ -66,6 +66,7 @@ class Phase1Run:
     seconds: float
     status: str = "done"  # done | failed
     error: str = ""
+    cpu_seconds: float = 0.0  # process_time of the climb; not written to phase1.csv
 
 
 @dataclass(frozen=True, slots=True)
@@ -318,6 +319,7 @@ def plan_phase1(cfg: SolveConfig, ciphertext: str) -> list[Task[Phase1Payload]]:
 def run_phase1_one(p: Phase1Payload, *, kernels: AdfgvxKernels) -> Phase1Run:
     """One climb (§9.3): random initial order from the derived seed, then K35."""
     start = time.perf_counter()
+    cpu0 = time.process_time()
     rng = make_rng(p.seed)
     initial = random_positions(rng, p.key_length)
     score = functools.partial(order_score, transposition_score=kernels.transposition_score,
@@ -325,7 +327,7 @@ def run_phase1_one(p: Phase1Payload, *, kernels: AdfgvxKernels) -> Phase1Run:
     res = kernels.climb_order(initial, score, rng)
     return Phase1Run(p.key_length, p.restart, p.seed, initial, tuple(res.positions),
                      float(res.score), res.evaluations, res.improvements,
-                     time.perf_counter() - start)
+                     time.perf_counter() - start, cpu_seconds=time.process_time() - cpu0)
 
 
 def _error_text(exc: BaseException) -> str:
@@ -626,8 +628,8 @@ def solve(cfg: SolveConfig, kernels: AdfgvxKernels | None = None,
     intermediate = next(c.intermediate for c in phase1.candidates if c.rank == best.candidate)
     watch.stop()
     cpu = watch.cpu
-    if cfg.workers > 1:  # work done in other processes: phase-2 CPU, phase-1 climb time
-        cpu += sum(r.cpu_seconds for r in runs) + sum(r.seconds for r in phase1.runs)
+    if cfg.workers > 1:  # CPU time of the climbs and runs done in other processes
+        cpu += sum(r.cpu_seconds for r in runs) + sum(r.cpu_seconds for r in phase1.runs)
     return SolveResult(
         config=cfg, ciphertext=ciphertext, ciphertext_sha256=digest,
         phase1_runs=phase1.runs, key_lengths=phase1.key_lengths,

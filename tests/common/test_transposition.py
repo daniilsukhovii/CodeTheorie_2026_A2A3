@@ -102,6 +102,14 @@ def test_column_lengths_property() -> None:
             assert lengths[:n % length] == (-(-n // length),) * (n % length)
 
 
+@pytest.mark.kernel
+@pytest.mark.parametrize(("n", "length"), [(-1, 3), (-5, 1), (3, 0), (0, 0), (3, -2)])
+def test_column_lengths_errors(n: int, length: int) -> None:
+    """SPEC_ADFGVX §5.5 (K22 contract): n < 0 or length < 1 → ValueError (AUD3-10)."""
+    with pytest.raises(ValueError):
+        column_lengths(n, length)
+
+
 # ------------------------------------------------------------------------ K23, K24
 
 GOLDEN = [  # docs/ADFGVX_MODEL.md §6

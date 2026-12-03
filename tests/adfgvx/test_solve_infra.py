@@ -22,7 +22,6 @@ from src.adfgvx.phase2 import Phase2Params
 from src.adfgvx.solve import (
     Candidate,
     Phase1Run,
-    RunResult,
     SolveConfig,
     default_kernel_functions,
     plan_phase1,
@@ -198,6 +197,12 @@ def test_solve_writes_the_files(tmp_path: Path, synth_data: Path, cipher_file: P
     assert "(* digit cell: digit value not identifiable; ? digram not in the ciphertext: " \
            "symbol undetermined)" in lines
     assert lines[-1] == f"Files: {out}/key.json, plaintext.txt, runs.csv, phase1.csv"
+    # change 12 (AUD3-12): the whole-solve CPU time has its own line, not the Phase 2 line
+    phase2_line = next(line for line in lines if line.startswith("Phase 2: "))
+    assert phase2_line.endswith(" s") and "CPU" not in phase2_line
+    cpu_lines = [line for line in lines if line.startswith("CPU (whole solve): ")]
+    assert len(cpu_lines) == 1 and cpu_lines[0].endswith(" s")
+    assert lines.index(cpu_lines[0]) == lines.index("Best: en   SOLVED (threshold -10.500)") - 1
     assert "Seed: 3" in err
     assert "[run 1/60 · round 0] L 7 " in err
     assert "[phase 1] L = 7: 60 restarts, best 0.091" in err
@@ -234,9 +239,7 @@ def test_results_do_not_depend_on_workers(tmp_path: Path, synth_data: Path,
     """Clarification C3, D18, D19 — SPEC_ADFGVX §13.2: identical phase-1 and phase-2 results
     for a seed and every --workers value (timings excluded)."""
     def strip(x: object) -> object:
-        if isinstance(x, RunResult):
-            return replace(x, seconds=0.0, cpu_seconds=0.0)
-        return replace(x, seconds=0.0)  # type: ignore[type-var]
+        return replace(x, seconds=0.0, cpu_seconds=0.0)  # type: ignore[type-var]
 
     results = []
     for w in (1, workers):
@@ -431,3 +434,84 @@ def test_preflight_reaches_letter_digrams(synth_data: Path) -> None:
     with pytest.raises(KernelNotImplemented) as info:
         preflight(load_table(synth_data, "en", 4), load_table(synth_data, "en", 1), funcs)
     assert (info.value.kernel_id, info.value.name) == ("K42", "letter_digrams")
+
+
+# ------------------------------------------------- Ctrl-C (SPEC_ADFGVX §11.3, AUD3-8)
+
+def _interrupt_cli(monkeypatch: pytest.MonkeyPatch, **overrides: object) -> None:
+    kernels = fakes.fake_kernels(**overrides)  # type: ignore[arg-type]
+    monkeypatch.setattr(cli, "KERNEL_FACTORY", lambda: kernels)
+    monkeypatch.setattr(cli, "PREFLIGHT", None)
+    monkeypatch.setattr(cli, "REQUIRE_NUMPY", False)
+
+
+def test_interrupt_in_phase1_writes_nothing(tmp_path: Path, synth_data: Path,
+                                            cipher_file: Path,
+                                            monkeypatch: pytest.MonkeyPatch,
+                                            capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC_ADFGVX §11.3: Ctrl-C during phase 1 (workers = 1) → exit 130, nothing written,
+    and the empty output directory created by this call is removed."""
+    _interrupt_cli(monkeypatch, climb_order=fakes.interrupting_climb_order)
+    out = tmp_path / "out"
+    code, stdout, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
+                            "--out", str(out), "--seed", "1", "--workers", "1",
+                            "--restarts", "1", *FAST)
+    assert code == 130
+    assert "Error: interrupted" in err and stdout == ""
+    assert not out.exists()
+
+
+def test_interrupt_in_phase2_writes_completed_runs(tmp_path: Path, synth_data: Path,
+                                                   cipher_file: Path,
+                                                   monkeypatch: pytest.MonkeyPatch,
+                                                   capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC_ADFGVX §11.3: Ctrl-C during the second phase-2 run (language de; workers = 1)
+    → the files with the completed run and "interrupted": true, exit 130."""
+    _interrupt_cli(monkeypatch, search_substitution=fakes.interrupting_search_substitution)
+    out = tmp_path / "out"
+    code, stdout, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
+                            "--out", str(out), "--seed", "1", "--workers", "1",
+                            "--restarts", "1", "--languages", "en,de", *FAST)
+    assert code == 130
+    assert "interrupted; writing the results of the completed runs" in err
+    meta = json.loads((out / "key.json").read_text())
+    assert meta["interrupted"] is True and meta["runs"]["completed"] == 1
+    assert meta["language"] == "en"
+    assert len(list(csv.reader((out / "runs.csv").open()))) == 2
+    assert (out / "plaintext.txt").is_file() and (out / "phase1.csv").is_file()
+    assert "(interrupted)" in stdout
+
+
+def test_interrupt_in_phase2_without_completed_run(tmp_path: Path, synth_data: Path,
+                                                   cipher_file: Path,
+                                                   monkeypatch: pytest.MonkeyPatch,
+                                                   capsys: pytest.CaptureFixture[str]) -> None:
+    """SPEC_ADFGVX §11.3: Ctrl-C during the first phase-2 run (language de first) → no run
+    completed: exit 130 and nothing written (the empty output directory is removed)."""
+    _interrupt_cli(monkeypatch, search_substitution=fakes.interrupting_search_substitution)
+    out = tmp_path / "out"
+    code, stdout, err = run(capsys, "solve", str(cipher_file), "--data-dir", str(synth_data),
+                            "--out", str(out), "--seed", "1", "--workers", "1",
+                            "--restarts", "1", "--languages", "de,en", *FAST)
+    assert code == 130
+    assert "Error: interrupted" in err and stdout == ""
+    assert not out.exists()
+
+
+# ------------------------------------------------------- CPU time (SPEC §11.2, AUD3-12)
+
+def test_phase1_cpu_is_measured_per_climb(tmp_path: Path, synth_data: Path,
+                                          cipher_file: Path) -> None:
+    """SPEC_ADFGVX §11.2 (change 12): a phase-1 climb carries its own CPU time; with
+    workers > 1 the whole-solve CPU adds the climbs' CPU time, not their wall time (the
+    fake climb sleeps 0.2 s, which costs wall time and almost no CPU)."""
+    cfg = _cfg(cipher_file, synth_data, tmp_path, workers=2, languages=("en",), max_runs=1,
+               phase1=Phase1Params(key_lengths=(2, 3, 4, 5), restarts=2))
+    res = _solve(cfg, climb_order=fakes.sleeping_climb_order)
+    climbs = res.phase1_runs  # type: ignore[attr-defined]
+    assert len(climbs) == 8
+    assert all(r.seconds >= 0.2 and 0.0 <= r.cpu_seconds < 0.1 for r in climbs)
+    others = sum(r.cpu_seconds for r in climbs) + sum(
+        r.cpu_seconds for r in res.runs)  # type: ignore[attr-defined]
+    assert res.cpu_seconds >= others  # type: ignore[attr-defined]
+    assert res.cpu_seconds < sum(r.seconds for r in climbs)  # type: ignore[attr-defined]
