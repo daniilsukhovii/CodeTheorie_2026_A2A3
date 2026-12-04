@@ -8,8 +8,9 @@ section "Opgave 3 (ADFGVX)" at the end). The shared package `src/common/` is use
 
 Documents: `docs/SPEC.md` (specification), `dev_notes/ASSUMPTIONS.md` (student decisions),
 `dev_notes/TRAPCASES.md` (trap cases), `docs/PLAYFAIR_MODEL.md` (the cipher),
-`docs/LANGUAGE_DATA.md` (the language data), `dev_notes/DECISIONS.md`, `dev_notes/PLAN.md`,
-`AI_USAGE.md` (where AI generated code).
+`docs/LANGUAGE_DATA.md` (the language data), `dev_notes/DECISIONS.md`, `AI_USAGE.md` (where AI
+generated code). The result folders of both Opgaven are in `report/` (see the sections "Result of
+Opgave 2" and "Result of Opgave 3").
 
 > **Status (2026-11-30).** All 20 student kernels (functions marked `# STUDENT KERNEL`,
 > list in `docs/SPEC.md` §1) are written by the student. The program works: `encrypt`,
@@ -19,8 +20,8 @@ Documents: `docs/SPEC.md` (specification), `dev_notes/ASSUMPTIONS.md` (student d
 
 ## Result of Opgave 2
 
-The result is the folder `results/playfair-solve-Q-20240228/` (`results/` is git-ignored;
-the folder is kept on the development machine). It was produced by
+The result is the folder `report/playfair-solve-Q-20240228/` (a copy of the output folder;
+`results/`, the default output folder, is git-ignored). It was produced by
 
 ```bash
 python -m src.playfair solve assignment/02-OPGAVE-playfair.txt --seed 20240228 \
@@ -32,7 +33,7 @@ DECISIONS S02–S03). Language found: `en`. Verify the folder (re-encryption of
 `plaintext.txt` with `key_found` gives the ciphertext back) with
 
 ```bash
-python -m src.playfair check assignment/02-OPGAVE-playfair.txt --result results/playfair-solve-Q-20240228
+python -m src.playfair check assignment/02-OPGAVE-playfair.txt --result report/playfair-solve-Q-20240228
 ```
 
 ## 1. Install (Python 3.14, standard library only)
@@ -139,17 +140,17 @@ the Opgave 2 file. Results: table on stdout and `src/benchmarks/results/bench-<t
 
 ## 6. Expected runtime
 
-Measured on the development machine (12 logical CPUs, Python 3.14). The `results/`
-folders cited here are git-ignored and therefore not in the repository. The reference of
+Measured on the development machine (12 logical CPUs, Python 3.14). The result folders
+cited here are in `report/` (copies of the git-ignored `results/` folders). The reference of
 the planning prototype (one run ≈ 115 s in one process, PLAYFAIR_MODEL.md §8, SPEC §12.2)
 is no longer representative; run the benchmark (§5) on another machine.
 
 | What | Runs | Wall time | Source |
 |---|---|---|---|
 | one run (300 000 iterations), one process | 1 | ≈ 45 s (44.6 s) | benchmark 2026-11-30, `--workers 12` |
-| one run under full load, 12 workers | 1 | ≈ 105–112 s (mean per folder; single runs 55–122 s) | the six result folders of 2026-11-29 |
-| `solve`, best case (solved in round 0) | 6 | ≈ 110 s (108.5 s, 109.9 s) | `results/playfair-solve-Q/`, `results/playfair-solve-X/` |
-| `solve`, worst case (never solved, or `--exhaustive` up to the cap) | 60 | ≈ 10.5 min (625.6 s, 639.8 s; target ≤ 20 min) | `results/playfair-exhaustive-20240228/`, `results/playfair-exhaustive/` |
+| one run under full load, 12 workers | 1 | ≈ 105–112 s (mean per folder; single runs 55–122 s) | the six Playfair folders in `report/` (2026-11-29) |
+| `solve`, best case (solved in round 0) | 6 | ≈ 110 s (108.5 s, 109.9 s) | `report/playfair-solve-Q/`, `report/playfair-solve-X/` |
+| `solve`, worst case (never solved, or `--exhaustive` up to the cap) | 60 | ≈ 10.5 min (625.6 s, 639.8 s; target ≤ 20 min) | `report/playfair-exhaustive-20240228/`, `report/playfair-exhaustive/` |
 | `pytest -m "not slow"` (Opgave 2 only, measured 2026-11-30) | — | ≈ 25 s (284 tests) | 2026-11-30 |
 | `pytest -m slow` (Opgave 2 only, measured 2026-11-30) | 6 synthetic solves + one `solve` (6 languages) | ≈ 6.3 min (378 s; one run per language ≈ 41–46 s, the CLI solve 117 s) | 2026-11-30 |
 | `pytest` (whole suite, Opgaven 2 and 3) | — | ≈ 11.6 min (696 s; 677 passed) | 2026-12-02 |
@@ -176,8 +177,8 @@ finds the square per language by simulated annealing with 4-gram scores. Documen
 
 ### Result of Opgave 3
 
-The result is the folder `results/adfgvx-solve-20240228/` (`results/` is git-ignored; the
-folder is kept on the development machine). It was produced by
+The result is the folder `report/adfgvx-solve-20240228/` (a copy of the output folder;
+`results/`, the default output folder, is git-ignored). It was produced by
 
 ```bash
 python -m src.adfgvx solve assignment/03-OPGAVE-adfgvx.txt --seed 20240228 \
@@ -194,7 +195,7 @@ any order without changing the ciphertext. Verify the folder (re-encryption of
 `plaintext.txt` with the key found gives the ciphertext back) with
 
 ```bash
-python -m src.adfgvx check assignment/03-OPGAVE-adfgvx.txt --result results/adfgvx-solve-20240228
+python -m src.adfgvx check assignment/03-OPGAVE-adfgvx.txt --result report/adfgvx-solve-20240228
 ```
 
 ### Install
@@ -312,8 +313,8 @@ the result's `key.json`:
 
 | What | Runs | Wall time | Source |
 |---|---|---|---|
-| `solve` of Opgave 3, best case (solved in round 0) | 600 climbs + 12 | ≈ 14 s (13.9 s: phase 1 6.2 s, phase 2 6.7 s; one run ≈ 3.6 s) | `results/adfgvx-solve-20240228/` |
-| the same with `--workers 3` | 600 climbs + 12 | ≈ 20 s (20.1 s: phase 1 11.7 s, phase 2 7.3 s; one run ≈ 1.5 s) | `results/adfgvx-repro/` |
+| `solve` of Opgave 3, best case (solved in round 0) | 600 climbs + 12 | ≈ 14 s (13.9 s: phase 1 6.2 s, phase 2 6.7 s; one run ≈ 3.6 s) | `report/adfgvx-solve-20240228/` |
+| the same with `--workers 3` | 600 climbs + 12 | ≈ 20 s (20.1 s: phase 1 11.7 s, phase 2 7.3 s; one run ≈ 1.5 s) | `report/adfgvx-repro/` |
 
 The worst case (no run solved: 5 rounds, 60 runs) is not measured; with the measured round
 time it is ≈ 6.2 s + 5 × 6.7 s ≈ 40 s at 12 workers (≈ 48 s at 3 workers), far below the 20-minute target. The
